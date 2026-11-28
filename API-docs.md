@@ -1,6 +1,6 @@
 # 统一登录系统 SSO — API 对接文档
 
-> 版本：v3.5.144　　最后更新：2026-11
+> 版本：v3.5.145　　最后更新：2026-11
 >
 > **开放 API（`/v1/*`）已逐接口补全**：全部 45 个 `/v1/*` 接口在第六章均有速查表（6.0）+ 分节说明。
 > 管理端 JWT 接口（第七章）为常用主干 + 新功能的管理入口概述，字段细节以 `server/api.js` 与 dashboard「API 调用」页内置文档为准。
@@ -2487,3 +2487,54 @@ Content-Type: application/json
 | `access_denied` | 用户拒绝授权，或应用未启用 |
 | `invalid_token` | 访问令牌无效或已过期 |
 | `insufficient_scope` | 用户已撤销授权 |
+
+---
+
+## 十一、SCIM 2.0 同步（外部 IdP / HR → QWQ SSO 自动开 / 关账号，v3.5.145）
+
+QWQ SSO 作为 **SCIM 2.0 服务提供方(Service Provider)**：外部身份源（Okta、Microsoft Entra、HR 系统，或任何支持 SCIM 的产品）用标准协议把**用户**和**组**同步进来——新增 / 改资料 / 停用(deprovision) / 组成员，不用对接各家私有通讯录接口。与 OIDC 的区别：OIDC 是「用户登录时拿身份」，SCIM 是「登录前就铺好账号、离职后清掉」。
+
+### 11.1 对接方要填的两项
+
+| 项 | 值 |
+|---|---|
+| SCIM Base URL（Tenant URL） | `{BASE_URL}/scim/v2`（也容忍裸 `/scim`） |
+| 认证 | `Authorization: Bearer <SCIM Token>` |
+
+**SCIM Token** 在控制台「应用与接入 → SCIM 同步」里生成（仅超级管理员可建，sha256 哈希存库，**令牌只显示一次**，关闭即无法再看）。连接器能建 / 停任意账号，等同高权限，请妥善保管、按对接方分别建。
+
+### 11.2 端点（Base URL = `/scim/v2`）
+
+```
+GET    /ServiceProviderConfig                 # 能力声明（patch=支持 / bulk=不支持 / filter=支持 / etag/sort=不支持）
+GET    /ResourceTypes   GET  /Schemas          # 资源类型 / schema 发现
+GET    /Users?filter=userName eq "x"&startIndex=1&count=100   # 列表 + 过滤 + 分页
+POST   /Users            GET /Users/{id}        # 创建 / 读取
+PUT    /Users/{id}       PATCH /Users/{id}      # 全量替换 / 局部更新（含 active 停用）
+DELETE /Users/{id}                              # = 停用（不物理删除）
+GET/POST/GET/PUT/PATCH/DELETE  /Groups[/{id}]   # 组 CRUD + 成员
+```
+
+- **过滤**：支持 `userName eq`、`externalId eq`、`emails.value eq`、Group 的 `displayName eq`，以及 `attr pr`；其它属性返回 `400 invalidFilter`。
+- **分页**：`startIndex`（1 起，默认 1）、`count`（默认 100，上限 200）。列表返回 `ListResponse`（`totalResults` / `startIndex` / `itemsPerPage` / `Resources`）。
+- **PATCH active**：停用 / 启用这条 deprovision 关键路径，两种写法都认——`{op:"replace",path:"active",value:"False"}`（Okta / 带 path）与 `{op:"replace",value:{active:false}}`（Entra / 无 path value 对象）。
+- **Group members PATCH**：`add` / `replace` 传 `value:[{value:"<userId>"}]`；`remove` 支持 `path:"members[value eq \"<userId>\"]"`（移除单个）或无过滤（清空）。
+
+### 11.3 属性映射
+
+| SCIM | QWQ SSO |
+|---|---|
+| `id` | 平台用户 id（= OIDC `sub`） |
+| `userName` / `emails[primary].value` | 邮箱 `email` |
+| `name.formatted` / `displayName` | 姓名 `name` |
+| `phoneNumbers[0].value` | 手机 `phone` |
+| `active` | 启用状态（`false` → 账号停用） |
+| `externalId` | 对接方那边的主键（存 `scim_external_id`，供「按 externalId 找同一人」） |
+| SCIM **Group** ↔ **用户标签** | 组成员 = 给用户打该标签；标签会随 OIDC `org` scope 的 `tags` 字段下发给应用 |
+
+### 11.4 要点 / 取舍
+
+- **`DELETE /Users/{id}` = 停用，不物理删除**：账号与历史保留、可恢复（与本系统「停用不删号」一致）。SCIM 客户端收到 `204` 即视为成功。
+- 唯一性冲突（邮箱 / externalId 已存在）返回 `409 uniqueness`，让 IdP 转走更新。
+- 请求 / 响应用 `application/scim+json`；错误体为 `{ "schemas":["urn:ietf:params:scim:api:messages:2.0:Error"], "status":"...", "detail":"...", "scimType":"..." }`。
+- `/scim/*` 是机器端点，访问前缀门开启时也放行。

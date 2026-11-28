@@ -13,7 +13,7 @@
 const crypto = require('crypto');
 
 // 机器对接 / 公开端点：开门禁也要放行，否则 OIDC / 第三方登录 / 开放 API / 设备代理会断
-const EXEMPT = ['/.well-known/', '/oauth/', '/auth/', '/fed/', '/api/v1/', '/api/public/', '/api/mdm/', '/api/print/'];
+const EXEMPT = ['/.well-known/', '/oauth/', '/auth/', '/fed/', '/api/v1/', '/api/public/', '/api/mdm/', '/api/print/', '/scim/'];
 
 function normPrefix(p) {
   return String(p == null ? '' : p).replace(/^[\/\s]+|[\/\s]+$/g, '');

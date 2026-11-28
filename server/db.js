@@ -429,6 +429,16 @@ try { db.exec('ALTER TABLE api_keys ADD COLUMN sign_mode INTEGER NOT NULL DEFAUL
 try { db.exec('ALTER TABLE api_keys ADD COLUMN sign_secret TEXT'); } catch(_) {}
 // 签名调用的一次性 nonce（防重放）：PK = '<keyId>:<nonce>'，expire_at 过了就清。
 try { db.exec('CREATE TABLE IF NOT EXISTS apikey_sig_nonces (nonce TEXT PRIMARY KEY, expire_at INTEGER NOT NULL)'); } catch(_) {}
+// SCIM 2.0 服务器（v3.5.145）：外部 IdP / HR 系统用标准协议把用户 / 组同步进来。
+// externalId 是对接方那边的主键（用于「按 externalId 找同一人」），单独存，不影响本系统 uid。
+try { db.exec('ALTER TABLE users ADD COLUMN scim_external_id TEXT'); } catch(_) {}
+try { db.exec('ALTER TABLE user_tags ADD COLUMN scim_external_id TEXT'); } catch(_) {}
+// SCIM 连接器令牌（Bearer）：sha256 哈希存库，与开放 API 密钥分开；仅超管可建 / 撤销。
+try { db.exec(`CREATE TABLE IF NOT EXISTS scim_tokens (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, token_hash TEXT NOT NULL, token_prefix TEXT,
+  status TEXT NOT NULL DEFAULT 'active', created_by TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')), last_used_at TEXT
+)`); } catch(_) {}
 try { db.exec('ALTER TABLE shop_goods ADD COLUMN is_blind_box INTEGER NOT NULL DEFAULT 0'); } catch(_) {}
 try { db.exec('ALTER TABLE shop_goods ADD COLUMN open_instantly INTEGER NOT NULL DEFAULT 1'); } catch(_) {}
 try { db.exec('ALTER TABLE shop_goods ADD COLUMN category TEXT'); } catch(_) {}   // 商品分类（v3.4.43）
@@ -1879,6 +1889,16 @@ const apiKeySigNonceStmts = {
   purge: db.prepare('DELETE FROM apikey_sig_nonces WHERE expire_at < ?'),
 };
 
+// SCIM 连接器令牌（v3.5.145）
+const scimTokenStmts = {
+  all:    db.prepare('SELECT id,name,token_prefix,status,created_by,created_at,last_used_at FROM scim_tokens ORDER BY created_at DESC'),
+  byHash: db.prepare("SELECT * FROM scim_tokens WHERE token_hash=? AND status='active'"),
+  get:    db.prepare('SELECT * FROM scim_tokens WHERE id=?'),
+  insert: db.prepare('INSERT INTO scim_tokens (id,name,token_hash,token_prefix,status,created_by) VALUES (?,?,?,?,?,?)'),
+  revoke: db.prepare("UPDATE scim_tokens SET status='revoked' WHERE id=?"),
+  touch:  db.prepare("UPDATE scim_tokens SET last_used_at=datetime('now') WHERE id=?"),
+};
+
 // ──────────────────────────────────────────
 // 环境变量配置
 // ──────────────────────────────────────────
@@ -2187,7 +2207,7 @@ const limitedAdminStmts = {
 // 单调递增的库结构版本：每次新增表 / 列（上面的 CREATE / ALTER 迁移）时同步 +1。
 // 写进 SQLite 的 PRAGMA user_version，导出备份时随库字节一起带走；导入时据此判断
 // 备份相对当前代码是「更旧（升级/恢复，安全）/ 同版 / 更新（降级，新功能数据本版本用不上）」。
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 try { db.pragma('user_version = ' + SCHEMA_VERSION); } catch (_) {}
 
 // 当前运行库的表与列清单（导入时比对用：备份里有、当前 schema 没有的表/列 = 本版本认不得、用不上的数据）
@@ -2255,6 +2275,7 @@ module.exports = {
   genUidCode,
   apiKeys: apiKeyStmts,
   apiKeySigNonces: apiKeySigNonceStmts,
+  scimTokens: scimTokenStmts,
   env: envStmts,
   points: pointsStmts,
 };

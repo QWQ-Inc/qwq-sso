@@ -7099,6 +7099,32 @@ router.delete('/admin/api-keys/:id', requireAdmin(1), (req, res) => {
   res.json({ success: true });
 });
 
+// ── SCIM 同步连接器（v3.5.145，仅超管）──
+// SCIM 连接器能建 / 停任意账号，等同高权限，故 A1 独占。令牌只在创建时完整显示一次（sha256 哈希存库）。
+const { scimTokens } = require('./db');
+router.get('/admin/scim-tokens', requireAdmin(1), (req, res) => {
+  const base = (process.env.BASE_URL || `${req.protocol}://${req.headers['x-forwarded-host'] || req.headers.host || ''}`).replace(/\/+$/, '');
+  res.json({ success: true, tokens: scimTokens.all.all(), base_url: base + '/scim/v2' });
+});
+router.post('/admin/scim-tokens', requireAdmin(1), (req, res) => {
+  const name = String(req.body && req.body.name || '').trim();
+  if (!name) return res.status(400).json({ error: '连接器名称必填' });
+  const token = 'scim_' + crypto.randomBytes(24).toString('hex');
+  const hash = crypto.createHash('sha256').update(token).digest('hex');
+  const id = uuidv4();
+  scimTokens.insert.run(id, name, hash, token.slice(0, 13), 'active', req.user.uid);
+  try { audit('scim.token_created', { actor: actorOf(req), detail: { name } }); } catch (_) {}
+  const base = (process.env.BASE_URL || `${req.protocol}://${req.headers['x-forwarded-host'] || req.headers.host || ''}`).replace(/\/+$/, '');
+  res.json({ success: true, id, name, token, base_url: base + '/scim/v2' });
+});
+router.delete('/admin/scim-tokens/:id', requireAdmin(1), (req, res) => {
+  const t = scimTokens.get.get(req.params.id);
+  if (!t) return res.status(404).json({ error: '连接器不存在' });
+  scimTokens.revoke.run(t.id);
+  try { audit('scim.token_revoked', { actor: actorOf(req), detail: { name: t.name } }); } catch (_) {}
+  res.json({ success: true });
+});
+
 router.get('/admin/env', requireAdmin(1), (req, res) => {
   const rows = env.getAll.all(); const map = {};
   rows.forEach(r => { map[r.key_name] = r.value; });

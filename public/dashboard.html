@@ -1362,6 +1362,11 @@ function _devApi(method, path, body) {
   if (rpm && method === 'PATCH') { const p=db._redirPolicies.find(x=>x.id===rpm[1]); if(p) Object.assign(p, body); return ok({ success:true }); }
   if (rpm && method === 'DELETE') { db._redirPolicies=db._redirPolicies.filter(x=>x.id!==rpm[1]); return ok({ success:true }); }
 
+  // SCIM 连接器（v3.5.145）
+  if (path === '/admin/scim-tokens' && method === 'GET') { db._scimTokens = db._scimTokens || [{ id:'sc1', name:'Okta 生产', token_prefix:'scim_a1b2c3', status:'active', created_at:'2026-11-20 10:00', last_used_at:'2026-11-28 09:12' }]; return ok({ success:true, tokens:db._scimTokens, base_url:location.origin+'/scim/v2' }); }
+  if (path === '/admin/scim-tokens' && method === 'POST') { db._scimTokens = db._scimTokens || []; const id='sc'+Date.now(); const tok='scim_'+Math.random().toString(16).slice(2)+Math.random().toString(16).slice(2); db._scimTokens.unshift({ id, name:body.name, token_prefix:tok.slice(0,13), status:'active', created_at:new Date().toISOString().slice(0,16).replace('T',' '), last_used_at:null }); return ok({ success:true, id, name:body.name, token:tok, base_url:location.origin+'/scim/v2' }); }
+  if (method === 'DELETE' && path.startsWith('/admin/scim-tokens/')) { const id=path.split('/').pop(); (db._scimTokens||[]).forEach(t=>{ if(t.id===id) t.status='revoked'; }); return ok({ success:true }); }
+
   // 等级管理（纯前端，不走 api）
   return ok({ success:true, data:null });
 }
@@ -1729,6 +1734,10 @@ async function loadMe() {
           <button class="nav-item" onclick="goto('adm-redirect')" id="ni-adm-redirect">
             <svg class="ni" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 10h9M10 6l4 4-4 4M14 4h2v12h-2"/></svg>
             登录跳转
+          </button>
+          <button class="nav-item" onclick="goto('adm-scim')" id="ni-adm-scim">
+            <svg class="ni" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 4a3 3 0 0 0 0 6M13 10a3 3 0 0 1 0 6M7 7h6M7 13h6"/><circle cx="7" cy="4" r="1.3"/><circle cx="13" cy="16" r="1.3"/></svg>
+            SCIM 同步
           </button>
           <button class="nav-item" onclick="goto('adm-plugins')" id="ni-adm-plugins">
             <svg class="ni" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 2 4 11h5l-1 7 7-9h-5z"/></svg>
@@ -3533,6 +3542,24 @@ async function loadMe() {
           </div>
         </div>
       </div>
+      <div class="page" id="page-adm-scim">
+        <div class="card">
+          <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h3><span data-ic="sync"></span> SCIM 同步</h3>
+            <button class="btn primary" onclick="openScimToken()">+ 新建连接器</button>
+          </div>
+          <div class="card-body" style="font-size:13px;color:var(--txd);line-height:1.9;">
+            SCIM 2.0 服务：外部身份源（Okta、Microsoft Entra、HR 系统，或任何支持 SCIM 的产品）用标准协议把<b>用户</b>和<b>组</b>自动同步进来——新增 / 改资料 / 停用(deprovision) / 分组成员，不用对接各家私有通讯录接口。
+            <div id="scim-base-box" style="margin-top:12px;"></div>
+            <div style="margin-top:6px;font-size:12px;">
+              映射：SCIM User ↔ 平台用户（userName/邮箱、姓名、手机、启用状态、externalId）；SCIM Group ↔ <b>用户标签</b>（可叠加，组成员=给用户打标签，标签会随 OIDC <code>org</code> scope 下发给应用）。
+              <br>⚠️ SCIM 连接器能建 / 停任意账号，等同高权限，仅<b>超级管理员</b>可建；令牌只在创建时完整显示一次。删除用户走 SCIM = <b>停用</b>（账号与历史保留，可恢复），不物理删除。
+            </div>
+            <div id="scim-tokens-box" style="margin-top:14px;"><span class="ld"><span class="ld-spin"></span>加载中</span></div>
+          </div>
+        </div>
+      </div>
+
       <div class="page" id="page-adm-plugins">
         <div class="card">
           <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -4171,7 +4198,7 @@ let checkedIn = false;
 let adminRole = 'superadmin';
 
 // 仅超级管理员可访问的页面
-const SUPERADMIN_ONLY = ['adm-levels', 'adm-env', 'adm-verify-files', 'adm-grants', 'adm-limited', 'adm-backups', 'adm-plugins', 'plugin-panel', 'adm-redirect'];
+const SUPERADMIN_ONLY = ['adm-levels', 'adm-env', 'adm-verify-files', 'adm-grants', 'adm-limited', 'adm-backups', 'adm-plugins', 'plugin-panel', 'adm-redirect', 'adm-scim'];
 // 限权管理员（v3.5.74）可进的管理页：应用管理 + 组织管理（具体写范围由后端再拦）
 const LIMITED_ADMIN_PAGES = ['adm-apps', 'adm-oauth'];
 // 组织管理员（v3.5.76）可进的管理页：组织维度的菜单（用户/组织/设备/门禁/日志），平台级菜单隐藏
@@ -4512,7 +4539,7 @@ function goto(page) {
   // 更新标题
   const titles = {
     'home':'首页','apps':'应用管理','account':'账号设定','shop':'积分商城','public':'公共账号','memo':'备忘录','access':'门禁','orgadmin':'我的组织','verify':'身份核验','devices':'我的设备','adm-memo':'备忘录','adm-access':'门禁管理','adm-verify':'身份核验',
-    'adm-users':'用户管理','adm-apps':'应用管理','adm-oauth':'组织管理','adm-groups':'分组标签','adm-logs':'登录日志','adm-levels':'等级管理','adm-env':'系统配置','adm-api':'API 调用','adm-shop':'商城管理','adm-api-logs':'API 调用日志','adm-audit':'审计存证','adm-devices':'设备管理','adm-announce':'公告管理','adm-docs':'登录协议','adm-verify-files':'域名验证文件','adm-grants':'权限授权','adm-limited':'限权管理员','adm-deletions':'注销与删除','adm-anomalies':'异常账号','adm-backups':'数据备份','adm-sms-channels':'短信区号通道','adm-about':'关于 / 更新','adm-plugins':'插件','plugin-panel':'插件面板','adm-redirect':'登录跳转'
+    'adm-users':'用户管理','adm-apps':'应用管理','adm-oauth':'组织管理','adm-groups':'分组标签','adm-logs':'登录日志','adm-levels':'等级管理','adm-env':'系统配置','adm-api':'API 调用','adm-shop':'商城管理','adm-api-logs':'API 调用日志','adm-audit':'审计存证','adm-devices':'设备管理','adm-announce':'公告管理','adm-docs':'登录协议','adm-verify-files':'域名验证文件','adm-grants':'权限授权','adm-limited':'限权管理员','adm-deletions':'注销与删除','adm-anomalies':'异常账号','adm-backups':'数据备份','adm-sms-channels':'短信区号通道','adm-about':'关于 / 更新','adm-plugins':'插件','plugin-panel':'插件面板','adm-redirect':'登录跳转','adm-scim':'SCIM 同步'
   };
   document.getElementById('page-title').textContent = titles[page] || page;
 
@@ -4554,6 +4581,7 @@ function goto(page) {
   if(page === 'adm-verify') loadVerifyAdmin();
   if(page === 'adm-about') loadVersionInfo();
   if(page === 'adm-plugins') loadPlugins();
+  if(page === 'adm-scim') loadScimTokens();
   if(page === 'plugin-panel') renderPluginPanel();
   if(page === 'adm-redirect') loadRedirectPolicies();
 
@@ -8863,6 +8891,7 @@ const AUDIT_EVENT_LABEL = {
   'oidc.authorized':'OIDC 授权',
   'redirect.policy_added':'新增登录跳转策略', 'redirect.policy_updated':'修改登录跳转策略', 'redirect.policy_removed':'删除登录跳转策略',
   'apikey.created':'创建 API 密钥', 'apikey.rotated':'轮换 API 密钥', 'apikey.revoked':'撤销 API 密钥', 'apikey.sign_policy':'修改签名策略',
+  'scim.token_created':'创建 SCIM 连接器', 'scim.token_revoked':'撤销 SCIM 连接器', 'scim.user_created':'SCIM 创建用户', 'scim.user_updated':'SCIM 更新用户', 'scim.user_disabled':'SCIM 停用用户', 'scim.group_created':'SCIM 创建组', 'scim.group_updated':'SCIM 更新组', 'scim.group_deleted':'SCIM 删除组',
   'access.granted':'门禁通行', 'access.denied':'门禁拒绝',
   'access.face_enrolled':'录入人脸', 'access.face_deleted':'删除人脸',
   'access.pass_issued':'签发访客码', 'access.pass_revoked':'撤销访客码',
@@ -11114,6 +11143,52 @@ async function delRedirectPolicy(id, name) {
 
 // ── 插件系统（v3.5.135）──
 let _plugins = [];
+// ── SCIM 同步连接器（v3.5.145）──
+async function loadScimTokens() {
+  const box = document.getElementById('scim-tokens-box'); if (!box) return;
+  const { ok, data } = await api('GET', '/admin/scim-tokens');
+  if (!ok) { box.textContent = '加载失败'; return; }
+  const bb = document.getElementById('scim-base-box');
+  if (bb) bb.innerHTML = 'SCIM Base URL：<code style="user-select:all;">' + esc(data.base_url || '') + '</code> <button class="btn" style="padding:2px 10px;font-size:12px;" onclick="navigator.clipboard&&navigator.clipboard.writeText(' + JSON.stringify(data.base_url || '') + ').then(()=>showToast(\'已复制\'))">复制</button>';
+  renderScimTokens(data.tokens || []);
+  hydrateIcons();
+}
+function renderScimTokens(list) {
+  const box = document.getElementById('scim-tokens-box'); if (!box) return;
+  if (!list.length) { box.innerHTML = emptyState('还没有 SCIM 连接器', 'sync'); return; }
+  box.innerHTML = list.map(t => {
+    const revoked = t.status !== 'active';
+    return '<div class="card" style="padding:12px 14px;margin-bottom:10px;' + (revoked ? 'opacity:.55;' : '') + '">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">'
+      + '<div><b>' + esc(t.name) + '</b> '
+      + '<span class="badge" style="margin-left:6px;">' + (revoked ? '已撤销' : '启用中') + '</span></div>'
+      + (revoked ? '' : '<button class="btn" style="color:var(--err);" onclick="revokeScimToken(' + JSON.stringify(t.id) + ',' + JSON.stringify(t.name) + ')">撤销</button>')
+      + '</div>'
+      + '<div style="font-size:12px;color:var(--txd);margin-top:6px;">令牌前缀 <code>' + esc(t.token_prefix || '') + '…</code> · 创建于 ' + esc((t.created_at || '').slice(0, 16)) + (t.last_used_at ? ' · 最近使用 ' + esc(t.last_used_at.slice(0, 16)) : ' · 从未使用') + '</div>'
+      + '</div>';
+  }).join('');
+}
+async function openScimToken() {
+  const name = await uiPrompt('给这个连接器起个名字（如 Okta 生产 / Entra），用于区分不同对接方。', '', { title: '新建 SCIM 连接器', placeholder: '连接器名称' });
+  if (name == null) return;
+  const nm = String(name).trim(); if (!nm) { showToast('请填写名称'); return; }
+  const { ok, data } = await api('POST', '/admin/scim-tokens', { name: nm });
+  if (!ok) { showToast(data && data.error || '创建失败'); return; }
+  // 令牌只显示这一次（.ui-dlg-msg 是纯文本 + pre-wrap，可整段选中复制）
+  const txt = '把下面两项填进对接方（Okta / Entra 等）的 SCIM 配置里。令牌只显示这一次，关闭后无法再看到，请立即复制保存。\n\n'
+    + 'SCIM Base URL：\n' + (data.base_url || '') + '\n\n'
+    + 'Bearer Token：\n' + (data.token || '') + '\n\n'
+    + '认证方式：请求头带 Authorization: Bearer <令牌>';
+  await uiAlert(txt, { title: '连接器「' + nm + '」已创建', okText: '我已复制保存' });
+  loadScimTokens();
+}
+async function revokeScimToken(id, name) {
+  if (!await uiConfirm('撤销「' + name + '」后，使用该令牌的同步会立即失效。确定撤销？', { title: '撤销 SCIM 连接器', danger: true })) return;
+  const { ok, data } = await api('DELETE', '/admin/scim-tokens/' + encodeURIComponent(id));
+  if (!ok) { showToast(data && data.error || '撤销失败'); return; }
+  showToast('已撤销'); loadScimTokens();
+}
+
 async function loadPlugins() {
   const box = document.getElementById('plugins-box'); if (!box) return;
   const { ok, data } = await api('GET', '/admin/plugins');

@@ -4,6 +4,15 @@
 > 推送 tag 时 `.github/workflows/release.yml` 会自动在 GitHub 为该 tag 建 Release，
 > 并把这里对应版本的小节作为 Release 说明。详尽的架构/踩坑说明见 `CLAUDE.md`。
 
+## v3.5.145
+
+新增 SCIM 2.0 服务器 —— 外部身份源（Okta、Microsoft Entra、HR 系统，或任何支持 SCIM 的产品）用**标准协议**把用户 / 组自动同步进来。
+
+- **自动开 / 关账号**：IdP 那边新增一个人 → 自动在 QWQ SSO 建号；离职 → 自动停用(deprovision)；改资料 / 改分组成员都实时同步。不用对接各家私有通讯录接口。
+- **怎么接**：对接方填一个 Base URL `{你的域名}/scim/v2` + 一枚 Bearer Token（在控制台「SCIM 同步」里生成，仅超级管理员可建，令牌只显示一次）。
+- **标准覆盖**：Users / Groups 的增删改查 + 过滤 + 分页 + PATCH（含 active 停用），发现端点 ServiceProviderConfig / ResourceTypes / Schemas 齐全。
+- **映射**：SCIM User ↔ 平台用户；SCIM Group ↔ 用户标签（可叠加，组成员会随 OIDC `org` scope 下发给应用）。DELETE 用户 = 停用（账号与历史保留，可恢复），不物理删除。
+
 ## v3.5.144.1
 
 新增应用弹窗补上「ID Token 签名算法」选项。

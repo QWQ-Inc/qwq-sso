@@ -111,7 +111,7 @@ app.use((req, res, next) => {
     req.path === '/'
   ) return next();
   if (!isSetupDone()) {
-    if (req.path.startsWith('/api') || req.path.startsWith('/auth')) {
+    if (req.path.startsWith('/api') || req.path.startsWith('/auth') || req.path.startsWith('/scim')) {
       return res.status(503).json({ error: '系统尚未完成初始化，请访问 /setup 完成安装' });
     }
     return res.redirect('/setup.html');
@@ -165,7 +165,7 @@ function buildFooterHtml() {
     : '';
 
   // 版本信息点击跳转 GitHub（不可修改）
-  const versionLink = `<a href="https://github.com/QWQ-Inc/qwq-sso" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;opacity:.7;">Powered by QWQ SSO v3.5.144.1</a>`;
+  const versionLink = `<a href="https://github.com/QWQ-Inc/qwq-sso" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;opacity:.7;">Powered by QWQ SSO v3.5.145</a>`;
 
   return `<footer style="text-align:center;padding:20px 20px 8px;margin-top:24px;font-size:11px;color:rgba(0,0,0,.38);border-top:1px solid rgba(0,0,0,.07);line-height:1.9;user-select:none;">
   <div style="font-weight:500;">${copyright}</div>${infoLine}
@@ -194,6 +194,11 @@ app.use('/setup', setupRoutes);
 app.use('/auth',  oauthRoutes);
 app.use('/api',   apiRoutes);
 app.use('/api/passkey', require('./passkey'));   // Passkey / WebAuthn
+// SCIM 2.0 服务器（v3.5.145）：外部 IdP / HR 用标准协议把用户 / 组同步进来。
+// 两个挂载点都指向同一路由：对接方多把 Base URL 配成 /scim/v2，但也容忍裸 /scim。必须在 static 之前。
+const scimRoutes = require('./scim');
+app.use('/scim/v2', scimRoutes);
+app.use('/scim',    scimRoutes);
 // 域名验证文件（v3.5.40）：管理员上传的 /WW_verify_xxx.txt 等，放在根路径下对外提供（到期自动失效）
 app.use(apiRoutes.serveVerifyFile);
 // 插件自定义路由（v3.5.135）：/ext/<插件id>/* 由插件注册的 handler 处理；非 /ext 放行。必须在 static 之前。

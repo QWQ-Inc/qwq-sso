@@ -6,7 +6,7 @@
 
 ## 项目是什么
 
-**QWQ SSO** — 统一登录系统，当前版本 **v3.5.144.1**。
+**QWQ SSO** — 统一登录系统，当前版本 **v3.5.145**。
 
 - 部署地址：`https://qwqsso.zeabur.app`（Zeabur 托管）
 - GitHub：`https://github.com/QWQ-Inc/qwq-sso`（远端仓库已从 `uesrbai/qwq-sso` 迁移至此，v3.4.21.1）
@@ -446,6 +446,30 @@ v3.3.0 之前**只有前者**，所以"第三方登录"实际上是"第三方读
 - ⚠️ **云端会话推不了 tag**（git 代理对 `refs/tags/*` 返回 403，只能推分支）。GITHUB_TOKEN 也不能给「workflow 文件与 main 不同」的提交建引用（没有 workflows 权限）。办法：发版提交推到 main 后，手动运行 **Actions → Backfill tags**（`.github/workflows/backfill-tags.yml`，workflow_dispatch，可用 GitHub MCP `actions_run_trigger` 触发）——按提交标题 `vX.Y.Z:` 找缺 tag 的版本：最新版打在 main HEAD；旧版本打在「该版本代码 + 当前 `.github/workflows`」的快照提交上（代码与原提交完全一致），并按 CHANGELOG 建 Release。v3.5.24~v3.5.37 就是这样补上的。所以发版提交标题必须保持 `vX.Y.Z: 描述` 格式。
 
 ---
+
+## v3.5.145 SCIM 2.0 服务器（外部 IdP / HR 标准协议同步用户 + 组）（用户反馈）
+
+二级能力、三级版本。用户：「scim 加进来吧，有些产品会需要的。」——QWQ SSO 作为 **SCIM 2.0 服务提供方(Service Provider)**，让外部身份源（Okta / Entra / HR / 任何支持 SCIM 的产品）用标准协议把【用户】【组】同步进来：新增 / 改资料 / 停用(deprovision) / 组成员，不用对接各家私有通讯录 API。对接方填 Base URL `{BASE_URL}/scim/v2` + 一枚 Bearer Token 即可。
+
+### 为什么做「服务器」方向（而非 SCIM client）
+- 入站(别的系统→QWQ)已有企微/飞书通讯录同步(v3.5.35/59)、批量导入(v3.4.20)、出站建号(v3.5.69) 这些**私有协议**的等价能力；出站 deprovision 有 webhook(v3.5.11) + introspection。**唯一标准空白是「当个标准 SCIM server 给对接方自动铺/清账号」**——正是「有些产品会需要的」那一类（它们那边的 IdP 支持 SCIM provisioning）。
+- SCIM server 可本机端到端测（自写 SCIM client 打它），自成一体、无外部依赖；SCIM client 反而要真实下游 SCIM 端点才能验。所以先做 server。
+
+### 新文件 `server/scim.js`（Express 子路由，纯映射/解析 helper 抽出可单测 `_test`）
+- **映射**：SCIM User ↔ `users`（userName/emails↔email、phoneNumbers↔phone、name/displayName↔name、active↔status、externalId↔新列 `users.scim_external_id`）；SCIM Group ↔ **`user_tags`**（可叠加标签，天然多对多＝SCIM 组多成员语义；组成员=给用户打该标签，标签会随 OIDC `org` scope 的 `tags` 下发给应用）。
+- **端点**（挂 `/scim/v2` 与裸 `/scim` 两处，容忍对接方两种配法）：Users / Groups 全 CRUD + `GET` 列表（`filter` 支持 `userName/externalId/email/displayName eq`、`pr`）+ 分页(startIndex/count，默认 100 夹 200)+ `PATCH`（**含 active 停用这条 deprovision 关键路径**，同时认 Entra 的「有 path」`{op:replace,path:active,value:"False"}` 与「无 path value 对象」`{op:replace,value:{active:false}}` 两种写法）；发现端点 `ServiceProviderConfig`/`ResourceTypes`/`Schemas`。Group PATCH members 支持 `add`/`remove`（含 `members[value eq "x"]` 过滤路径）/`replace`。
+- **认证**：`Authorization: Bearer <SCIM Token>`，sha256 哈希比对 `scim_tokens` 表，与开放 API 密钥分开；无/错令牌回标准 SCIM 401 + `WWW-Authenticate`。
+- **body 解析**：对接方发 `application/scim+json`，Express 全局 json 只认 `application/json`——scim.js 内 `router.use(express.json({ type:['application/json','application/scim+json','application/*+json'] }))` 补上（全局已解析的 application/json 因 `req._body` 被 body-parser 跳过，不会双解析）。
+- **响应**：`application/scim+json`；错误走标准 `{schemas:[...Error], status, scimType}`（唯一性冲突 409 `uniqueness`、不支持过滤 400 `invalidFilter`）。
+- ⚠️ **安全取舍**：① `DELETE /Users/:id` = **停用(status='disabled')不物理删除**，与本系统「停用不删号」一致（账号与历史保留、可恢复；SCIM 客户端收 204 即成功）。② SCIM 连接器能建/停任意账号＝高权限，管理端仅 **A1 超管**可建/撤销，令牌只显示一次。③ 路径在 `gate.EXEMPT`(`/scim/`)——访问前缀门开启也放行（机器端点，否则同步断）；setup 守卫对 `/scim` 返回 503 JSON。
+
+### 数据 / 后端 / 前端
+- `db.js`：迁移区块加 `users.scim_external_id` / `user_tags.scim_external_id` / 新表 `scim_tokens(id,name,token_hash,token_prefix,status,created_by,created_at,last_used_at)`；`scimTokenStmts`（all/byHash/get/insert/revoke/touch，导出 `scimTokens`）。**`SCHEMA_VERSION` 4→5**。
+- `index.js`：`app.use('/scim/v2', scimRoutes); app.use('/scim', scimRoutes)`（static 之前）；setup 守卫 503-JSON 分支加 `/scim`；页脚版本。`gate.js`：EXEMPT 加 `/scim/`。
+- `api.js`：管理端 `GET/POST/DELETE /admin/scim-tokens`（`requireAdmin(1)` 超管；POST 生成 `scim_`+随机、sha256 存库、只回一次明文 + base_url；审计 `scim.token_created/revoked`）。
+- `dashboard.html`：「应用与接入」组加「SCIM 同步」菜单（`adm-scim`，纳入 `SUPERADMIN_ONLY`）：Base URL + 连接器列表（名称/前缀/状态/最近使用/撤销）+ 新建（prompt 名称 → 弹窗一次性展示 Base URL + Bearer Token，`.ui-dlg-msg` 是纯文本 pre-wrap 可整段选中复制）；dev mock + AUDIT_EVENT_LABEL 同步。
+- ⚠️ 测试：`scratchpad/scim-test.js` 用 node:sqlite 顶真库 + 极简 express 顶 Router，**加载真实 scim.js 把请求打进它真正的处理器**，42 项全过：14 纯 helper（filter 解析、active 真假值、PATCH 两种 Entra 写法、extractUserAttrs、filterPathValue）+ 28 端到端对真实 SQL（无/错令牌 401、ServiceProviderConfig、POST 建号 201+Location+externalId 真入库、GET by id、filter userName/externalId/空集/不支持、重复邮箱/externalId 409、PATCH active=False→库里真停用、无 path value 对象→启用、PUT 替换、DELETE→204 且行仍在仅停用、分页 count=2 / total=3、Group 建号带成员→写进 user_tag_map、filter displayName、User 资源反映 groups、PATCH add/remove(filter 路径)/改名、DELETE 组删标签、未知路径 404、ResourceTypes/Schemas）。server 全量 `node --check` + dashboard 内联 JS 2 块解析 0 错误。dev 浏览器实测 SCIM 同步页：菜单可见、Base URL、列表、新建（prompt→令牌一次性展示含 `scim_…` + /scim/v2→列表刷新）、撤销（danger 确认→「已撤销」徽章）。真实 express + better-sqlite3 的 HTTP 链路本机无真依赖未端到端（用 node:sqlite + 极简 express 顶替，加载的是**真实 scim.js 全部处理器**）；真实 Okta/Entra 对接需在对接方那边配 Base URL + Token 后由其 provisioning 验。
+- ⚠️ **未做（后续按需）**：SCIM **client**（QWQ 作为上游把账号推给下游应用的 SCIM 端点——需真实下游 SCIM server 才能端到端验）；SCIM Group 映射到「组织(oauth_subjects/org_members)」而非标签（本版选标签：多对多最简、且已驱动 OIDC `org` claim）；ETag / sort / bulk（ServiceProviderConfig 已声明不支持）。见 [[ui-design-preference]]。
 
 ## v3.5.144.1 新增应用弹窗补「ID Token 签名算法」选项（用户反馈·接入方诉求）
 
