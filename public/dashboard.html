@@ -68,15 +68,19 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC'
 .nav-item.active .ni{opacity:1;}
 
 /* 管理端菜单分组（可折叠） */
-.nav-group{margin:1px 0;}
-.nav-group-header{display:flex;align-items:center;gap:10px;width:calc(100% - 16px);margin:1px 8px;padding:9px 14px;border:none;background:none;cursor:pointer;font-family:inherit;font-size:11px;font-weight:700;color:var(--txd);letter-spacing:.5px;text-transform:uppercase;border-radius:3px;transition:background .15s,color .15s;text-align:left;}
+.nav-group{margin:0;border-top:1px solid var(--bd);}
+.nav-group:first-of-type{border-top:none;}
+.nav-group-header{display:flex;align-items:center;gap:9px;width:100%;margin:0;padding:11px 16px;border:none;background:none;cursor:pointer;font-family:inherit;font-size:11px;font-weight:700;color:var(--txd);letter-spacing:.7px;text-transform:uppercase;transition:color .15s,background .15s;text-align:left;}
 .nav-group-header:hover{background:var(--sf2);color:var(--txm);}
-.nav-group-header .ngi{width:16px;height:16px;flex-shrink:0;opacity:.6;}
-.nav-group-header .ngc{width:12px;height:12px;flex-shrink:0;margin-left:auto;opacity:.55;transition:transform .18s;}
-.nav-group.open>.nav-group-header .ngc{transform:rotate(90deg);}
-.nav-group>.nav-group-body{display:none;padding-bottom:4px;}
-.nav-group.open>.nav-group-body{display:block;}
-.nav-group>.nav-group-body .nav-item{font-size:12.5px;}
+.nav-group.open>.nav-group-header{color:var(--tx);}
+.nav-group-header .ngi{width:15px;height:15px;flex-shrink:0;opacity:.65;transition:opacity .15s,color .15s;}
+.nav-group.open>.nav-group-header .ngi{opacity:1;color:var(--ac);}
+.nav-group-header .ngc{width:11px;height:11px;flex-shrink:0;margin-left:auto;opacity:.5;transition:transform .18s,opacity .15s;}
+.nav-group.open>.nav-group-header .ngc{transform:rotate(90deg);opacity:.85;}
+.nav-group>.nav-group-body{display:none;}
+.nav-group.open>.nav-group-body{display:block;padding:3px 8px 8px 0;margin:0 0 2px 22px;border-left:1px solid var(--bd);}
+.nav-group-body .nav-item{width:calc(100% - 8px);margin:1px 0 1px 8px;padding:7px 11px;font-size:13px;font-weight:500;border-left:none;}
+.nav-group-body .nav-item.active{background:var(--sf2);color:var(--tx);font-weight:600;border-left:none;margin-left:8px;padding-left:11px;box-shadow:inset 2px 0 0 var(--ac);}
 
 .nav-bottom{flex-shrink:0;padding:12px;border-top:1px solid var(--bd);}
 .user-pill{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:3px;cursor:pointer;transition:background .15s;}

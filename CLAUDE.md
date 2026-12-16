@@ -6,7 +6,7 @@
 
 ## 项目是什么
 
-**QWQ SSO** — 统一登录系统，当前版本 **v3.5.145**。
+**QWQ SSO** — 统一登录系统，当前版本 **v3.5.146**。
 
 - 部署地址：`https://qwqsso.zeabur.app`（Zeabur 托管）
 - GitHub：`https://github.com/QWQ-Inc/qwq-sso`（远端仓库已从 `uesrbai/qwq-sso` 迁移至此，v3.4.21.1）
@@ -446,6 +446,15 @@ v3.3.0 之前**只有前者**，所以"第三方登录"实际上是"第三方读
 - ⚠️ **云端会话推不了 tag**（git 代理对 `refs/tags/*` 返回 403，只能推分支）。GITHUB_TOKEN 也不能给「workflow 文件与 main 不同」的提交建引用（没有 workflows 权限）。办法：发版提交推到 main 后，手动运行 **Actions → Backfill tags**（`.github/workflows/backfill-tags.yml`，workflow_dispatch，可用 GitHub MCP `actions_run_trigger` 触发）——按提交标题 `vX.Y.Z:` 找缺 tag 的版本：最新版打在 main HEAD；旧版本打在「该版本代码 + 当前 `.github/workflows`」的快照提交上（代码与原提交完全一致），并按 CHANGELOG 建 Release。v3.5.24~v3.5.37 就是这样补上的。所以发版提交标题必须保持 `vX.Y.Z: 描述` 格式。
 
 ---
+
+## v3.5.146 管理端侧边栏分组重做视觉层级（分类不明显/看着累/不好管理）（用户反馈）
+
+三级版本（纯前端，仅 `public/dashboard.html`）。用户（管理端截图）：「侧边栏分类分的不明显，看起来奇怪也累，不好管理。」——v3.5.140 把 26 个菜单收进 7 个可折叠分组，但**分组标题和组内条目视觉几乎一样**：同样的缩进、同样的浮动圆角块（`margin:1px 8px`）、分组之间无分隔，展开后一堆圆角块平铺=「分不清哪个是分类、哪个是页面」。本版只改 CSS（结构/JS/`toggleNavGroup`/`updateNavGroups` 全不动）重做层级：
+- **分类成块**：每个 `.nav-group` 之间加 `border-top:1px solid var(--bd)`（首个无），分类之间有细线分隔，一眼分块。
+- **分类标题更像标题**：去掉圆角块外观（无 margin、整宽、hover 才有底色）；展开时 `.nav-group.open>.nav-group-header` 文字加深到 `--tx`、**图标变主色** `--ac`、chevron 加深旋转——一眼看出当前展开的是哪类。
+- **组内条目挂在分类下**：`.nav-group.open>.nav-group-body` 加 `margin-left:22px`（约对齐标题图标）+ `border-left:1px solid var(--bd)` **左导轨**；条目改扁平行（取消浮动圆角块的 `margin:1px 8px`，用 `margin:1px 0 1px 8px`）；选中项 `.nav-group-body .nav-item.active`（3 类特异性，压过基础 2 类规则）= 底色 `--sf2` + `box-shadow:inset 2px 0 0 var(--ac)` 左主色条（不再用基础的 `border-left:3px`，避免和导轨重复两条线）。
+- ⚠️ 选中用 3 类选择器压过基础 `.nav-item.active`（2 类）；清新(SE)皮肤的 `html[data-skin="se"] .nav-item.active`（特异性更高）仍赢,其下保持 SE 的选中色,导轨/标题改动两皮肤通用(都用 `--bd/--ac/--tx/--txd` token)。移动端抽屉结构未动。
+- ⚠️ 测试：dashboard 内联 JS 解析 0 错误；dev 浏览器实测(静态服务 public/ + 注入 `_dev_session` 超管)——7 分类带细线分隔、当前「身份与组织」展开图标变绿+子项挂左导轨+「用户管理」选中底色+左绿条、点「应用与接入」展开同样样式、两分类同开层级仍清楚；控制台仅既有 `renderUserDeletionSection`/`renderUserSiblings` dev-mock 缺失报错(与本版无关)。见 [[ui-design-preference]]。
 
 ## v3.5.145 SCIM 2.0 服务器（外部 IdP / HR 标准协议同步用户 + 组）（用户反馈）
 
