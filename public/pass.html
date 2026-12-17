@@ -38,6 +38,7 @@
   <div class="sub">出示此二维码给门口扫码机</div>
   <div id="content"><div style="color:var(--mut);padding:30px 0;">加载中…</div></div>
 </div>
+<script src="/i18n.js"></script>
 <script>
 const code = new URLSearchParams(location.search).get('code') || '';
 const el = document.getElementById('content');
@@ -86,6 +87,7 @@ function fmt(s){ return s ? String(s).replace('T',' ').slice(0,16) : ''; }
   }
   el.querySelectorAll('.door-btn').forEach(b => b.addEventListener('click', () => showSub(b.dataset.id, b.dataset.name)));
 })();
+if (window.I18N) I18N.autoInit();
 </script>
 </body>
 </html>

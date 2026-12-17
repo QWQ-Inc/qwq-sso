@@ -540,6 +540,7 @@ code{font-family:ui-monospace,'SF Mono',Consolas,Menlo,monospace;font-size:.88em
 </div>
 </div>
 
+<script src="/i18n.js"></script>
 <script>
 // ── 状态 ──
 let currentStep = 1;
@@ -943,6 +944,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (e) { $('rs-bucket-files').innerHTML = '<span style="color:var(--err);">' + esc(e.message) + '</span>'; }
   });
 })();
+if (window.I18N) I18N.autoInit();
 </script>
 
 __FOOTER_HTML__

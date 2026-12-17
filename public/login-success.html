@@ -198,6 +198,7 @@
   </div>
 </div>
 
+<script src="/i18n.js"></script>
 <script>
   const params = new URLSearchParams(location.search);
   const token = params.get('token') || localStorage.getItem('sso_token') || '';
@@ -284,6 +285,7 @@
     localStorage.removeItem('sso_user');
     window.location.href = '/login.html';
   }
+  if (window.I18N) I18N.autoInit();
 </script>
 __FOOTER_HTML__
 </body>

@@ -71,6 +71,7 @@
   <div class="reason" id="rReason"></div>
 </div>
 
+<script src="/i18n.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 let stream = null, detector = null, scanning = false, lastCode = '', lastAt = 0, rafTimer = null;
@@ -176,6 +177,7 @@ function showResult(d) {
 }
 // 自动尝试加载（已存 key 时）
 if ($('key').value) loadDoors();
+if (window.I18N) I18N.autoInit();
 </script>
 </body>
 </html>

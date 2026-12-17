@@ -47,6 +47,7 @@
 
 <div class="card" id="card"><div class="load">正在加载…</div></div>
 
+<script src="/i18n.js"></script>
 <script>
 const P = new URLSearchParams(location.search);
 const card = document.getElementById('card');
@@ -243,6 +244,7 @@ async function submit(d, approve, picked, token, reauthToken) {
     location.replace(resp.redirect);
   } catch (e) { fail('网络错误，请重试'); }
 }
+if (window.I18N) I18N.autoInit();
 </script>
 
 __FOOTER_HTML__

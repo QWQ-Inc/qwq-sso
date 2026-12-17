@@ -159,7 +159,8 @@
     + ' 鹐鵮 鹑鶉 鹒鶊 鹓鵷 鹔鷫 鹕鶘 鹖鶡 鹗鶚 鹘鶻 鹙鶖 鹚鶿 鹛鶥 鹜鶩 鹝鷊 鹞鷂 鹟鶲 鹠鶹 鹡鶺 鹢鷁 鹣鶼'
     + ' 鹤鶴 鹥鷖 鹦鸚 鹧鷓 鹨鷚 鹩鷦 鹪鷦 鹫鷲 鹬鷸 鹭鷺 鹮䴉 鹯鸇 鹰鷹 鹱鸌 鹲鸏 鹳鸛 鹴鸘 鹾鹺 麦麥 麸麩'
     + ' 黄黃 黉黌 黡黶 黩黷 黪黲 黾黽 鼋黿 鼍鼉 鼗鼗 鼹鼴 齐齊 齑齏 齿齒 龀齔 龁齕 龂齗 龃齟 龄齡 龅齙 龆齠'
-    + ' 龇齜 龈齦 龉齬 龊齪 龋齲 龌齷 龙龍 龚龔 龛龕 龟龜';
+    + ' 龇齜 龈齦 龉齬 龊齪 龋齲 龌齷 龙龍 龚龔 龛龕 龟龜'
+    + ' 后後';  /* 后：本产品几乎只用作「之后/以后/后台」，统一转後；「皇后」类极罕见，取舍可接受 */
 
   var S2T = {};
   S2T_PAIRS.split(/\s+/).forEach(function (p) { if (p.length >= 2) S2T[p[0]] = p[1]; });
@@ -174,7 +175,9 @@
     ['注册', '註冊'], ['联系', '聯繫'], ['备注', '備註'], ['批注', '批註'], ['标注', '標註'],
     ['下载', '下載'], ['上传', '上傳'], ['复制', '複製'], ['粘贴', '貼上'], ['缓存', '快取'],
     ['进程', '行程'], ['线程', '執行緒'], ['队列', '佇列'], ['函数', '函式'], ['数组', '陣列'],
-    ['对象', '物件'], ['属性', '屬性'], ['变量', '變數'], ['字符', '字元'], ['字符串', '字串']
+    ['对象', '物件'], ['属性', '屬性'], ['变量', '變數'], ['字符', '字元'], ['字符串', '字串'],
+    ['标签', '標籤'], ['日志', '日誌'], ['用户名', '使用者名稱'], ['在线', '線上'], ['离线', '離線'],
+    ['登录日志', '登入日誌'], ['下线', '下線'], ['上线', '上線']
   ];
   function s2t(str) {
     var out = str;
@@ -243,8 +246,236 @@
     // —— 三方平台名（登录/绑定处常见；品牌名按通用英文）——
     '微信': 'WeChat', '企业微信': 'WeCom', 'QQ': 'QQ', '微博': 'Weibo', '支付宝': 'Alipay',
     '钉钉': 'DingTalk', '飞书': 'Feishu', '抖音': 'Douyin', '快手': 'Kuaishou', '小红书': 'RED',
-    '哔哩哔哩': 'Bilibili', 'Apple': 'Apple', 'Google': 'Google', 'Microsoft': 'Microsoft', 'GitHub': 'GitHub'
+    '哔哩哔哩': 'Bilibili', 'Apple': 'Apple', 'Google': 'Google', 'Microsoft': 'Microsoft', 'GitHub': 'GitHub',
+
+    // —— 安装向导 setup.html ——
+    '安装向导 — 统一登录系统': 'Setup Wizard — Universal SSO', '正在初始化系统…': 'Initializing…',
+    '统一登录系统': 'Universal SSO', '安装向导': 'Setup Wizard',
+    '已经在别处部署过、手上有导出 / 备份文件？可以直接': 'Already deployed elsewhere with an export / backup file? You can',
+    '从备份恢复全站数据 →': 'Restore all data from backup →', '从备份恢复': 'Restore from backup',
+    '📄 上传文件': '📄 Upload file', '☁️ 从存储桶': '☁️ From bucket',
+    '备份文件（qwq-sso-*.zip / *.db.gz）': 'Backup file (qwq-sso-*.zip / *.db.gz)',
+    '解密口令（加密备份才需要）': 'Decryption passphrase (encrypted backups only)', '校验并预览': 'Verify & preview',
+    '存储类型': 'Storage type', '阿里云 OSS': 'Aliyun OSS', '服务器本地目录': 'Local server directory', '列出备份': 'List backups',
+    '管理员账号': 'Admin account', '站点配置': 'Site config', '功能选择': 'Features', '快速配置': 'Quick config', '完成': 'Done',
+    '创建超级管理员账号': 'Create super admin account',
+    '此账号将拥有系统全部权限（管理员 Lv.1），安装完成后可在控制台添加更多管理员。': 'This account has full system privileges (Admin Lv.1). You can add more admins in the console after setup.',
+    '管理员姓名': 'Admin name', '登录邮箱': 'Login email', '登录密码': 'Login password', '下一步 →': 'Next →',
+    '站点基本配置': 'Basic site config',
+    '配置站点对外访问地址，这将影响所有 OAuth 回调地址的生成。': 'Set the public site address — it affects all generated OAuth callback URLs.',
+    '站点名称': 'Site name', '显示在登录页面和系统内各处。': 'Shown on the login page and throughout the system.',
+    '服务根地址（BASE_URL）': 'Service base URL (BASE_URL)', '对外可访问的完整地址，': 'The full publicly accessible address,',
+    '末尾不加 /': 'no trailing /', '。已自动填成当前访问地址，确认即可。': '. Pre-filled with the current address — just confirm.',
+    '可填真实域名，也可填': 'Use a real domain, or', 'http://你的IP:11451': 'http://your-IP:11451',
+    '这种 IP+端口形式；本地开发填': 'an IP+port form; for local dev use',
+    'OAuth 回调地址将自动以此地址为前缀生成。': 'OAuth callback URLs are generated with this address as prefix.',
+    '运行环境': 'Environment',
+    'production（生产环境，启用限流和安全策略）': 'production (rate limiting & security policies on)',
+    'development（开发环境，验证码打印到控制台）': 'development (codes printed to console)',
+    '高级设置（密钥，可选）': 'Advanced (secrets, optional)',
+    '已在首次启动时自动生成强随机 JWT / 会话密钥': 'Strong random JWT / session secrets were auto-generated on first start',
+    '，无需再设环境变量。': ', no env vars needed.',
+    '留空即沿用自动生成的值；只有想用自己指定的密钥时才填写（或点「随机生成」）。': 'Leave blank to keep the auto-generated values; fill in only to use your own secrets (or click "Generate").',
+    'JWT 密钥（JWT_SECRET）': 'JWT secret (JWT_SECRET)', '随机生成': 'Generate',
+    '会话密钥（SESSION_SECRET）': 'Session secret (SESSION_SECRET)',
+    '⚠️ 改动 JWT 密钥会让已签发的登录令牌全部失效；首装时尚无用户登录，可放心设置。': '⚠️ Changing the JWT secret invalidates all issued tokens; safe during first install when no users are signed in.',
+    '← 上一步': '← Back', '选择开启的功能': 'Choose features to enable',
+    '勾选需要启用的功能模块。未填写对应环境变量的功能将显示「功能未开放」提示，安装后可随时在管理端调整。': 'Check the modules to enable. Features without their env vars show "not enabled"; adjust anytime in the console after setup.',
+    '账号登录方式': 'Login methods', '邮箱登录': 'Email login', '邮箱验证码 + 邮箱密码': 'Email code + password',
+    '短信验证码': 'SMS code', '需配置短信服务商': 'Requires SMS provider', '微信扫码': 'WeChat QR',
+    '微信公众号网页授权': 'WeChat Official Account web auth', '企业微信自建应用登录': 'WeCom custom app login',
+    '飞书自建应用 OAuth': 'Feishu custom app OAuth', '钉钉 OAuth 2.0': 'DingTalk OAuth 2.0',
+    '需企业认证': 'Requires enterprise verification', '企业': 'Enterprise', '快手开放平台 OAuth': 'Kuaishou Open Platform OAuth',
+    '需申请合作资质': 'Requires partnership', '合作': 'Partner', '需申请合作开发者': 'Requires partner developer',
+    '系统功能': 'System features', '实名认证（KYC）': 'Identity verification (KYC)', '接入实人认证接口': 'Integrates real-person verification',
+    '积分商城': 'Points store', '签到积分兑换权益': 'Check-in points & redemptions', '开放 API': 'Open API',
+    '供第三方系统对接调用': 'For third-party integration', '快速配置接口（可选）': 'Quick config (optional)',
+    '现在填写可让对应功能立即生效；也可跳过，安装完成后在管理端「环境变量」中补充。': 'Fill in now to enable features immediately, or skip and add later under "Environment Variables" in the console.',
+    '📮 消息分发（QWQ Message）': '📮 Message dispatch (QWQ Message)', '分发中心地址': 'Dispatch center URL',
+    'API 密钥': 'API key', '短信通道组': 'SMS channel group', '邮件通道组': 'Email channel group',
+    '💡 以上配置均为可选。跳过后可随时在': '💡 All above are optional. You can add them anytime under',
+    '管理端 → 环境变量': 'Console → Environment Variables', '中补充，保存即生效（无需重启服务）。': ', effective on save (no restart needed).',
+    '跳过，直接完成': 'Skip & finish', '保存并完成安装': 'Save & finish setup', '安装完成！': 'Setup complete!',
+    '系统已初始化完毕，以下是你的登录信息，': 'The system is initialized. Here is your login info —', '请妥善保存。': 'please keep it safe.',
+    '⚠️ 未填写的接口环境变量可在登录后进入': '⚠️ Unset env vars can be added after login under',
+    '中随时补充，填写保存后功能即刻生效。': ', effective immediately on save.',
+    '进入登录页面 →': 'Go to login page →', '直接进入控制台': 'Enter console directly',
+    '如：系统管理员': 'e.g. System Admin', '至少 8 位，建议包含大小写和数字': 'At least 8 chars; mix upper/lowercase and digits',
+    '再次输入密码': 'Enter password again', '留空＝沿用已自动生成的密钥': 'Blank = keep the auto-generated secret',
+    '留空＝保留备份里的值': 'Blank = keep the value from backup',
+    '请输入有效的邮箱地址': 'Enter a valid email address', '密码至少 8 位': 'Password must be at least 8 chars',
+    '两次密码输入不一致': 'Passwords do not match', '服务根地址不能为空': 'Base URL cannot be empty',
+    '地址需以 http:// 或 https:// 开头': 'Address must start with http:// or https://',
+    '正在初始化系统，请稍候…': 'Initializing, please wait…', '安装失败，请检查填写内容': 'Setup failed — please check your input',
+    '网络错误，请检查服务是否正常运行': 'Network error — check whether the service is running',
+    '📧 邮箱登录': '📧 Email login', '📱 短信验证码': '📱 SMS code', '💬 微信扫码': '💬 WeChat QR', '🏢 企业微信': '🏢 WeCom',
+    '📗 飞书': '📗 Feishu', '📌 钉钉': '📌 DingTalk', '🎵 抖音': '🎵 Douyin', '▶️ 快手': '▶️ Kuaishou', '📕 小红书': '📕 RED',
+    '🪪 实名认证': '🪪 Identity verification', '🛒 积分商城': '🛒 Points store', '⚙️ 开放 API': '⚙️ Open API', '处理中…': 'Processing…',
+    '⚠️ 该邮箱已有账号，安装后将自动升级为超级管理员': '⚠️ This email already has an account; it will be upgraded to super admin after setup',
+    '✓ 邮箱可用': '✓ Email available', 'Cloudflare 账户 ID（32 位，或填 Endpoint）': 'Cloudflare account ID (32 chars, or an Endpoint)',
+    '存储桶名称': 'Bucket name', '目录前缀（可选）': 'Path prefix (optional)', '自定义 Endpoint（可选）': 'Custom Endpoint (optional)',
+    '地域，如 oss-cn-hangzhou': 'Region, e.g. oss-cn-hangzhou', '本地目录（留空 = 数据库目录下 backups/）': 'Local directory (blank = backups/ under the DB directory)',
+    '这会用备份覆盖当前全站数据并重启。请输入「恢复全站数据」确认：': 'This overwrites all current data with the backup and restarts. Type "恢复全站数据" to confirm:',
+    '恢复全站数据': '恢复全站数据', '确认口令不正确': 'Confirmation phrase is incorrect', '正在恢复，系统即将重启…': 'Restoring — the system will restart shortly…',
+    '未知': 'Unknown', '字段：': 'Field: ', '站点地址 BASE_URL': 'Site address BASE_URL',
+    'Passkey / OIDC 回调、页脚都依赖它，换域名务必改': 'Passkey / OIDC callbacks and the footer depend on it — change it when the domain changes',
+    '站点名称 SITE_NAME': 'Site name SITE_NAME', '运行环境 NODE_ENV': 'Environment NODE_ENV',
+    '消息分发地址 QWQ_MESSAGE_URL': 'Message dispatch URL QWQ_MESSAGE_URL', '消息分发密钥 QWQ_MESSAGE_KEY': 'Message dispatch key QWQ_MESSAGE_KEY',
+    '短信通道组 QWQ_MESSAGE_SMS_GROUP': 'SMS channel group QWQ_MESSAGE_SMS_GROUP', '邮件通道组 QWQ_MESSAGE_EMAIL_GROUP': 'Email channel group QWQ_MESSAGE_EMAIL_GROUP',
+    '已配置': 'Configured', '未配置': 'Not configured', '（空）': '(empty)', '（不能为空）': '(cannot be empty)',
+    '（需勾选「确认覆盖」）': '(must check "confirm overwrite")', '已恢复，系统正在重启。请稍候刷新页面。': 'Restored — the system is restarting. Refresh in a moment.',
+    '恢复失败': 'Restore failed', '请选择备份文件': 'Please choose a backup file', '校验中…': 'Verifying…', '校验失败': 'Verification failed',
+    '（请填解密口令）': '(enter decryption passphrase)', '应用改动并恢复': 'Apply changes & restore', '确认恢复（覆盖并重启）': 'Confirm restore (overwrite & restart)',
+    '加载中…': 'Loading…', '列出失败': 'Listing failed', '该存储桶里没有备份文件。': 'No backup files in this bucket.',
+    '如果这份备份有加密口令请输入（没有就留空）：': 'If this backup has a passphrase, enter it (leave blank if none):',
+    '已恢复，系统正在重启。': 'Restored — the system is restarting.', '（请检查解密口令）': '(check the decryption passphrase)',
+    '留空＝保留备份里的值': 'Blank = keep the value from backup',
+
+    // —— 登录成功 login-success.html ——
+    '登录成功 - 统一登录系统': 'Signed in — Universal SSO', '登录成功': 'Signed in', '欢迎回来！': 'Welcome back!',
+    '← 返回登录': '← Back to login', '立即进入 →': 'Continue →', '正在验证 Token…': 'Verifying token…',
+    '5 秒后自动跳转…': 'Redirecting in 5s…', '退出登录': 'Sign out', '用户': 'User',
+    '✓ Token 验证通过，即将进入系统': '✓ Token verified — entering the system', '✗ Token 验证失败：': '✗ Token verification failed: ',
+    '未知错误': 'Unknown error', '请返回登录页重新登录': 'Please go back to the login page and sign in again',
+    '⚠ 网络错误，无法验证': '⚠ Network error — cannot verify', ' 秒后自动跳转…': 's until redirect…',
+
+    // —— 访客通行码 pass.html ——
+    '访客通行码 · QWQ SSO': 'Visitor Pass · QWQ SSO', '访客通行码': 'Visitor Pass',
+    '出示此二维码给门口扫码机': 'Show this QR code to the door scanner',
+    '链接缺少凭证编号': 'Link is missing the pass code', '网络错误': 'Network error', '凭证无效或不存在': 'Pass invalid or not found',
+    '不限时间': 'No time limit', '访客': 'Visitor', '有效': 'Valid', '已失效': 'Expired',
+    ' · 仅子码': ' · sub-code only', ' · 需陪同': ' · escort required', '获取失败': 'Fetch failed',
+    '把这个二维码对准门口扫码机即可通行。请勿外传。': 'Point this QR code at the door scanner to pass. Do not share it.',
+
+    // —— 门禁扫码终端 access-terminal.html ——
+    '门禁扫码终端 · QWQ SSO': 'Access Terminal · QWQ SSO', '🚪 门禁扫码终端': '🚪 Access Scan Terminal',
+    '把这台设备（平板/旧手机/电脑）当作门口的扫码机：选门 → 扫用户出示的动态二维码 → 自动判定开门。': 'Use this device (tablet / old phone / PC) as a door scanner: pick a door → scan the user\'s dynamic QR → access is decided automatically.',
+    '服务器地址（默认当前站点，一般不用改）': 'Server address (defaults to current site; usually no change needed)',
+    '门禁 API Key（sk_live_ 需在后台给本机出口 IP 配可信 IP；sk_test_ 走沙盒演示）': 'Access API Key (sk_live_ needs this machine\'s egress IP in trusted IPs; sk_test_ uses sandbox demo)',
+    '选择本终端守护的门': 'Door this terminal guards', '— 先填 Key 并加载 —': '— Fill in Key and load first —',
+    '加载门': 'Load doors', '进入扫码': 'Start scanning',
+    '提示：动态码 45 秒失效且一次性，截图无法复用。设备需摄像头权限；不支持摄像头时可用「手动输入」。': 'Note: dynamic codes expire in 45s and are single-use; screenshots cannot be reused. Camera permission required; use "Manual input" if unsupported.',
+    '守护：': 'Guarding: ',
+    '本浏览器不支持原生扫码（BarcodeDetector）。请用下方手动输入，或换用较新的 Chrome/Edge。': 'This browser does not support native scanning (BarcodeDetector). Use manual input below, or switch to a newer Chrome/Edge.',
+    '手动输入开门码': 'Manually enter access code', '开门校验': 'Verify access', '返回设置': 'Back to settings',
+    '请先填写 API Key': 'Enter the API Key first', '加载失败 ': 'Load failed ', '（无可用门）': '(no doors available)',
+    '没有已启用的门，请先到后台「门禁管理」新建。': 'No enabled doors — create one under "Access Management" in the console first.',
+    '网络错误：': 'Network error: ', '请先选择门（点「加载门」）': 'Select a door first (click "Load doors")',
+    '无法启用摄像头：': 'Cannot enable camera: ', '（可用手动输入）': '(manual input available)', '请输入开门码': 'Enter the access code',
+    '校验失败 ': 'Verification failed ', '通行': 'Granted', '等待陪同人': 'Waiting for escort', '拒绝': 'Denied',
+    '带入：': 'Escorted in: ',
+
+    // —— 授权确认 authorize.html ——
+    '授权确认 · QWQ SSO': 'Authorize · QWQ SSO', '正在加载…': 'Loading…',
+    '请输入登录密码': 'Enter your login password', '两步验证 6 位动态码': '2FA 6-digit code',
+    '加载失败': 'Load failed', '网络错误，请重试': 'Network error — please retry', '请输入密码或动态验证码': 'Enter password or 2FA code',
+    '验证中…': 'Verifying…', '验证并继续': 'Verify & continue', '验证失败': 'Verification failed', '未命名': 'Unnamed',
+    '必需': 'Required', '敏感': 'Sensitive', '授权失败': 'Authorization failed',
+
+    // ============ 控制台 dashboard.html（高频 chrome；样例数据不收录，英文缺失处回退简中） ============
+    // —— 品牌 / 模式 / 顶栏 ——
+    '统一账号服务': 'Universal Accounts', 'Universal SSO Platform': 'Universal SSO Platform',
+    '用户端': 'User', '管理端': 'Admin', '管理服务': 'ADMIN',
+    // —— 管理端导航分组 ——
+    '身份与组织': 'Identity & Orgs', '账号治理': 'Account Governance', '应用与接入': 'Apps & Access',
+    '门禁与设备': 'Access & Devices', '运营内容': 'Operations', '日志与审计': 'Logs & Audit', '系统设置': 'System',
+    // —— 管理端导航项 ——
+    '用户管理': 'Users', '分组标签': 'Groups & Tags', '组织管理': 'Organizations', '等级管理': 'Levels',
+    '注销与删除': 'Deletion & Removal', '异常账号': 'Anomalous Accounts', '权限授权': 'Permission Grants',
+    '限权管理员': 'Scoped Admins', '应用管理': 'App Management', 'API 调用': 'API Calls', '登录跳转': 'Login Redirect',
+    'SCIM 同步': 'SCIM Sync', '插件': 'Plugins', '门禁管理': 'Access Control', '设备管理': 'Devices',
+    '身份核验': 'Identity Check', '商城管理': 'Store Management', '公告管理': 'Announcements',
+    '登录协议': 'Login Agreements', '审计存证': 'Audit Chain', '系统配置': 'System Config',
+    '短信区号通道': 'SMS Country Channels', '数据备份': 'Data Backup', '域名验证文件': 'Domain Verify Files',
+    '关于 / 更新': 'About / Update',
+    // —— 用户端导航 ——
+    '首页': 'Home', '账号设定': 'Account Settings', '我的组织': 'My Orgs', '我的设备': 'My Devices',
+    '门禁': 'Access', '应用市场': 'App Store', '公共账号': 'Shared Accounts', '打印': 'Print', '备忘录': 'Memos',
+    // —— 账号菜单 ——
+    '经典': 'Classic', '清新': 'Fresh', '配色': 'Theme', '浅色': 'Light', '深色': 'Dark', '跟随': 'Auto',
+    // —— 通用动作 ——
+    '保存': 'Save', '保存修改': 'Save changes', '取消': 'Cancel', '删除': 'Delete', '编辑': 'Edit', '新建': 'New',
+    '添加': 'Add', '移除': 'Remove', '启用': 'Enable', '停用': 'Disable', '禁用': 'Disable', '撤销': 'Revoke',
+    '撤回': 'Withdraw', '批准': 'Approve', '驳回': 'Reject', '拒绝': 'Deny', '刷新': 'Refresh', '复制': 'Copy',
+    '复制全部': 'Copy all', '绑定': 'Bind', '授权': 'Authorize', '确定': 'OK', '提交': 'Submit', '确认': 'Confirm',
+    '再次确认': 'Confirm again', '确认合并': 'Confirm merge', '确认兑换': 'Confirm redeem', '确认转账': 'Confirm transfer',
+    '下一步': 'Next', '上一步': 'Back', '返回': 'Back', '导出': 'Export', '导出 CSV': 'Export CSV', '预览': 'Preview',
+    '上架': 'List', '下架': 'Delist', '开启': 'On', '关闭': 'Off', '随机生成': 'Generate', '生成兑换码': 'Generate code',
+    '调整积分': 'Adjust points', '移到文件夹': 'Move to folder', '安装插件': 'Install plugin', '创建密钥': 'Create key',
+    '新增商品': 'Add item', '新建备忘录': 'New memo', '新建主体': 'New organization', '全选': 'Select all',
+    '确认兑换': 'Confirm redeem', '全部': 'All', '全部类型': 'All types', '仅显示活跃': 'Active only',
+    // —— 状态 / 结果 ——
+    '加载中': 'Loading', '加载中…': 'Loading…', '加载失败': 'Load failed', '处理中…': 'Processing…', '校验中…': 'Verifying…',
+    '成功': 'Success', '失败': 'Failed', '未知': 'Unknown', '未知错误': 'Unknown error', '网络错误': 'Network error',
+    '操作失败': 'Operation failed', '操作失败：': 'Operation failed: ', '保存失败': 'Save failed', '保存失败：': 'Save failed: ',
+    '⚠️ 保存失败': '⚠️ Save failed', '删除失败': 'Delete failed', '删除失败：': 'Delete failed: ', '⚠️ 删除失败': '⚠️ Delete failed',
+    '创建失败': 'Create failed', '添加失败': 'Add failed', '添加失败：': 'Add failed: ', '生成失败': 'Generate failed',
+    '发送失败': 'Send failed', '合并失败': 'Merge failed', '合并失败：': 'Merge failed: ', '撤销失败': 'Revoke failed',
+    '撤销失败：': 'Revoke failed: ', '清除失败：': 'Clear failed: ', '恢复失败': 'Restore failed', '恢复失败：': 'Restore failed: ',
+    '更新失败': 'Update failed', '部分失败': 'Partially failed', '已保存': 'Saved', '已删除': 'Deleted', '✓ 已删除': '✓ Deleted',
+    '已停用': 'Disabled', '已启用': 'Enabled', '已开启': 'On', '已撤销': 'Revoked', '已复制': 'Copied', '✓ 已复制': '✓ Copied',
+    '✓ 已添加': '✓ Added', '已配置': 'Configured', '未配置': 'Not configured', '已绑定': 'Bound', '未绑定': 'Not bound',
+    '已授权': 'Authorized', '已认证': 'Verified', '已实名': 'Verified', '已使用': 'Used', '未使用': 'Unused', '未归类': 'Uncategorized',
+    '已选': 'Selected', '进行中': 'In progress', '待审核': 'Pending', '正常': 'Active', '在职': 'Active', '功能已开启': 'Feature enabled',
+    '功能已开启': 'Feature enabled', '未开启': 'Off', '确认内容不正确，已取消': 'Confirmation did not match — cancelled.',
+    '确认词不正确，已取消': 'Confirmation did not match — cancelled.', '暂无记录': 'No records', '暂无应用': 'No apps',
+    '以下没有成功：\n': 'The following did not succeed:\n', '已配置，留空不修改': 'Configured; leave blank to keep',
+    '已设置，留空不修改': 'Set; leave blank to keep', 'on（默认开）': 'on (default on)',
+    // —— 常见字段 / 标签 ——
+    '状态': 'Status', '类型': 'Type', '时间': 'Time', '名称': 'Name', '操作': 'Action', '备注': 'Note', '备注（可选）': 'Note (optional)',
+    '说明': 'Description', '标题': 'Title', '颜色': 'Color', '级别': 'Level', '方向': 'Direction', '部门': 'Department',
+    '组织': 'Organization', '所属组织': 'Organization', '组织内 UID': 'Org UID', '用户': 'User', '用户编号': 'User ID',
+    '积分': 'Points', '当前积分': 'Current points', '积分数量': 'Points amount', '手机': 'Phone', '手机号': 'Phone',
+    '手机号码': 'Phone number', '邮箱': 'Email', '邮箱地址': 'Email address', '企业邮箱': 'Corporate email', '验证码': 'Code',
+    '登录密码': 'Login password', '6 位动态码': '6-digit code', 'IP 地址': 'IP address', '可信 IP': 'Trusted IP',
+    '密钥名称': 'Key name', '应用名称': 'App name', '应用描述': 'App description', '商品': 'Item', '消耗积分': 'Points cost',
+    '兑换码': 'Redemption code', '回调地址': 'Callback URL', '结果回调地址': 'Result callback URL', '应用内登录地址': 'In-app login URL',
+    '联系方式': 'Contact', '主要': 'Primary', '重要': 'Important', '时段': 'Time window', '生效时段': 'Active window',
+    '颜色': 'Color', '标签': 'Tag', '用户标签': 'User tags', '普通用户组': 'Regular user group', '生效时段': 'Active window',
+    '基本信息': 'Basic info', '登录方式': 'Login methods', '邮箱密码': 'Email password', '微信公众号': 'WeChat Official Account',
+    '微信扫码': 'WeChat QR', '短信通道组': 'SMS channel group', '连续签到天数': 'Check-in streak', '本周': 'This week',
+    '授权应用': 'Authorized apps', '普通用户': 'Regular user', '普通': 'Regular', '紧急': 'Urgent', '手动': 'Manual', '彩色': 'Color',
+    '文件': 'File', '有密码': 'Has password', '管理员': 'Admin', '实名认证': 'Identity verification', '功能次数码': 'Feature-quota code',
+    '所有登录用户': 'All signed-in users', '所属组织': 'Organization', '（无名）': '(unnamed)', '（组织内UID': '(org UID',
+    // —— 占位 / 提示 ——
+    'UID / 昵称 / 邮箱 / 手机 / 组织…': 'UID / nickname / email / phone / org…', '如：系统管理员': 'e.g. System Admin',
+    '如：人事管理系统': 'e.g. HR System', '简述应用功能': 'Briefly describe the app', '搜索名称/序列号': 'Search name / serial',
+    '搜索': 'Search', '邮箱 / 手机 / UID / 用户名': 'Email / Phone / UID / Username', '在「登录方式绑定」中管理': 'Managed under "Login Methods"',
+    '图标（Emoji）': 'Icon (Emoji)', '分类（可选，同名归为一类）': 'Category (optional; same name groups together)',
+    // —— 登录跳转策略 ——
+    '直跳': 'Direct', '倒计时': 'Countdown', '需确认': 'Confirm', '强确认': 'Strong confirm', '任意场景': 'Any scenario',
+    '首次授权': 'First authorization', '已授权再登': 'Re-login after grant', '任意凭证': 'Any credential',
+    '账号密码': 'Password', '第三方登录': 'Third-party login', '用户自选': 'User choice', '只开放一个': 'Expose one only',
+    '顺序优先': 'Order priority', '最少调用优先': 'Least-used first',
+    // —— 备份 / 轮询 ——
+    '数据导出 / 导入': 'Data export / import', '导出全部数据': 'Export all data', '导入恢复…': 'Import & restore…',
+    '只手动': 'Manual only', '每小时': 'Hourly', '每 6 小时': 'Every 6 hours', '每天': 'Daily', '每周': 'Weekly', '小时': 'hours',
+    'QWQ Message 分发中心': 'QWQ Message dispatch center', 'QWQ Message': 'QWQ Message',
+    // —— 门禁 / 联邦 ——
+    '生成跨域码': 'Generate cross-domain code', '用跨域码加入': 'Join via cross-domain code', '+ 签发访客码': '+ Issue visitor pass',
+    '+ 登记设备': '+ Register device', '全部我管理的组织': 'All orgs I manage',
+    // —— API 密钥 ——
+    '新建 API 密钥': 'New API key', '* 必填': '* required', '*必填': '* required',
+    // —— 签到 / 商城 ——
+    '✓ 立即签到': '✓ Check in now', '当前积分': 'Current points', '我的兑换券': 'My coupons', '兑换记录': 'Redemption history',
+    '获得': 'Gain', '或': 'or', '积分排行': 'Leaderboard', '确认转账': 'Confirm transfer',
+    // —— 协议 / 公告 ——
+    '服务条款': 'Terms of Service', '隐私政策': 'Privacy Policy', '• 列表': '• List',
+    // —— 其它常见 ——
+    '确定删除该联系方式？': 'Delete this contact?', '合并账号': '合并账号', '彻底清除': '彻底清除', '注销账号': '注销账号',
+    '迁移': '迁移', '撤销合并': '撤销合并', '恢复全站数据': '恢复全站数据',
+    // —— 用户管理页（默认落地页，补全常见标签）——
+    '当前组织': 'Current org', '账号详情': 'Account details', '+ 新建用户': '+ New user', '全选当前列表': 'Select all',
+    '显示名': 'Display name', '用户等级': 'User level', 'API 请求标识符': 'API request identifier', '注册时间': 'Registered',
+    '注册用户总数': 'Total users', '本月新增': 'New this month', '今日活跃': 'Active today', '已实名认证': 'Identity verified',
+    '近 7 日新增用户': 'New users (last 7 days)', '不属于任何组织': 'Not in any organization',
+    '按实名 / unionid / 企业微信 UserId / 姓名 / 邮箱前缀找出可能是同一人的账号，批量合并（仅超级管理员）':
+      'Find accounts likely to be the same person (by KYC / unionid / WeCom UserId / name / email prefix) and merge in bulk (super admin only)',
+    '创建超级管理员账号': 'Create super admin account'
   };
+
+  // 运行时追加英文词条（页面或后续模块可补充自己的字典）
+  function addDict(obj) { if (obj) Object.keys(obj).forEach(function (k) { EN[k] = obj[k]; }); }
 
   // ---- 翻译 ----
   function t(s, vars) {
@@ -361,6 +592,45 @@
     return sw;
   }
 
+  // 一页接入：挂切换器 + 翻一遍 + 作用域 MutationObserver（动态插入内容自动翻译）。
+  // 适合无用户数据或用户数据区已标 data-i18n-skip 的页面。页面末尾调 I18N.autoInit() 即可。
+  function autoInit(opts) {
+    opts = opts || {};
+    function go() {
+      if (!document.body) return;
+      if (!opts.noSwitcher) {
+        var m = document.getElementById('lang-switch-mount');
+        if (!m) {
+          m = document.createElement('div');
+          m.id = 'lang-switch-mount';
+          m.setAttribute('data-i18n-skip', '');
+          m.style.cssText = opts.switcherCss || 'position:fixed;top:12px;right:14px;z-index:9999';
+          document.body.appendChild(m);
+        }
+        mountLangSwitcher(m, opts.switcherOpts);
+      }
+      applyI18n(document.body);
+      if (opts.observe !== false) {
+        try {
+          var mo = new MutationObserver(function (ms) {
+            for (var i = 0; i < ms.length; i++) {
+              var mu = ms[i];
+              if (mu.type !== 'childList') continue;
+              for (var j = 0; j < mu.addedNodes.length; j++) {
+                var nd = mu.addedNodes[j];
+                if (nd.nodeType === 1) applyI18n(nd);
+                else if (nd.nodeType === 3 && !skipEl(nd.parentNode)) translateTextNode(nd);
+              }
+            }
+          });
+          mo.observe(opts.observeRoot || document.body, { childList: true, subtree: true });
+        } catch (_) {}
+      }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
+    else go();
+  }
+
   // 默认样式（各页可用 CSS 覆盖）
   function injectCss() {
     if (document.getElementById('i18n-css')) return;
@@ -387,7 +657,9 @@
   // ---- 导出 ----
   window.I18N = {
     t: t, s2t: s2t, getLang: getLang, setLang: setLang, langs: LANGS,
-    applyI18n: applyI18n, mountLangSwitcher: mountLangSwitcher, FULL: FULL, LABEL: LABEL
+    applyI18n: applyI18n, translateTextNode: translateTextNode, skipEl: skipEl,
+    mountLangSwitcher: mountLangSwitcher, autoInit: autoInit, addDict: addDict,
+    FULL: FULL, LABEL: LABEL
   };
   window.t = t;
 })();

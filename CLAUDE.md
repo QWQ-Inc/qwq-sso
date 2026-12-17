@@ -6,7 +6,7 @@
 
 ## 项目是什么
 
-**QWQ SSO** — 统一登录系统，当前版本 **v3.5.147**。
+**QWQ SSO** — 统一登录系统，当前版本 **v3.5.148**。
 
 - 部署地址：`https://qwqsso.zeabur.app`（Zeabur 托管）
 - GitHub：`https://github.com/QWQ-Inc/qwq-sso`（远端仓库已从 `uesrbai/qwq-sso` 迁移至此，v3.4.21.1）
@@ -446,6 +446,33 @@ v3.3.0 之前**只有前者**，所以"第三方登录"实际上是"第三方读
 - ⚠️ **云端会话推不了 tag**（git 代理对 `refs/tags/*` 返回 403，只能推分支）。GITHUB_TOKEN 也不能给「workflow 文件与 main 不同」的提交建引用（没有 workflows 权限）。办法：发版提交推到 main 后，手动运行 **Actions → Backfill tags**（`.github/workflows/backfill-tags.yml`，workflow_dispatch，可用 GitHub MCP `actions_run_trigger` 触发）——按提交标题 `vX.Y.Z:` 找缺 tag 的版本：最新版打在 main HEAD；旧版本打在「该版本代码 + 当前 `.github/workflows`」的快照提交上（代码与原提交完全一致），并按 CHANGELOG 建 Release。v3.5.24~v3.5.37 就是这样补上的。所以发版提交标题必须保持 `vX.Y.Z: 描述` 格式。
 
 ---
+
+## v3.5.148 多语言 i18n 第二步：铺满整个网页端（dashboard + 全部公开页）（用户：都做完然后上去）
+
+三级版本。承接 v3.5.147（登录页），把三语铺到**控制台 + 全部其它公开页**，网页端全部可切简体 / 繁體 / English。
+
+### 引擎增强（`public/i18n.js`）
+- 新增 `autoInit(opts)`：一页接入三件套——挂切换器（`noSwitcher` 可关）+ `applyI18n(document.body)` 翻一遍 + 作用域 `MutationObserver`（动态插入内容自动翻译）。各页末尾 `I18N.autoInit()` 即可。导出还加了 `translateTextNode` / `skipEl` / `addDict`（运行时追加英文词条）。
+- **S2T 修几个高频一对多歧义**：加 `后→後`（本产品几乎只用作 之后/以后/后台，统一转後；皇后类极罕见、取舍可接受）；TW_PHRASE 加 `标签→標籤`、`日志→日誌`、`登录日志→登入日誌`、`用户名→使用者名稱`、`在线→線上`、`离线→離線`、`下线/上线→下線/上線`。
+- **英文字典大扩充**：登录页之外补齐 **安装向导 / 登录成功 / 访客通行码 / 门禁终端 / 授权确认** 五页的静态 + 动态串，以及**控制台高频 chrome**（用频率统计取 top：导航分组 / 导航项 / 模式切换 / 账号菜单 / 通用动作 保存·取消·删除·编辑·新建·启用·停用·撤销·批准… / 状态结果 加载中·失败·已保存·已停用… / 常见字段 状态·类型·名称·邮箱·手机·积分… / 用户管理落地页标签）。英文缺失处回退简中（繁體不受影响、全覆盖）。
+
+### 各公开页接入（`setup.html` / `authorize.html` / `login-success.html` / `pass.html` / `access-terminal.html`）
+- 每页在主内联 `<script>` 前加 `<script src="/i18n.js"></script>`，末尾 `if(window.I18N)I18N.autoInit();`。右上角固定切换器 + 作用域 observer（这些页用户数据少，blanket 翻译对英文安全[用户数据非字典命中→回退原文]、对繁體仅姓名等逐字转[无害]）。
+- ⚠️ **确认短语经 `prompt()` 原生对话框的**（如 setup 的「请输入『恢复全站数据』确认」）天然安全：DOM 遍历器不碰原生对话框，短语保持简中、与代码比较的字面量一致。
+
+### 控制台接入（`public/dashboard.html`）
+- `<script src="/i18n.js">` 在 qr-mini 等外部脚本前加载；账号菜单（`#user-menu`，与「界面风格 / 配色」同处）加「语言 / Language」行 + `#lang-row-mount`，末尾 `I18N.mountLangSwitcher('#lang-row-mount') + I18N.autoInit({noSwitcher:true})`（作用域 observer 覆盖所有 JS 动态渲染）。
+- **确认短语保护（关键）**：控制台约 20 处「请输入『X』确认 / 原样输入『X』」用自研 `uiPrompt`（DOM 弹窗，不是原生 prompt），繁體下会把短语也转成繁体、导致 `!== '彻底清除'` 这类比较失配。解决：`_uiDialog` 渲染消息时用新 helper `_skipPhrases(escaped)` 把 `「…」` 里的短语包成 `<span data-i18n-skip>`——繁體/英文下**只有括号里的短语保持简中原样**（与代码字面量一致），其余照常翻译。覆盖全部走 `uiPrompt` 的确认短语（含动态 `「${phrase}」`）。
+- ⚠️ **用户数据安全**：遍历器的 `translatable()` 只在含中文时才翻，所以邮箱 / UID(#00001) / 令牌(sk_live_) / client_id / URL 等 ASCII **永不被碰**；英文模式下中文用户数据（姓名 / 组织名 / 应用描述 / 备忘录）不在字典→回退原文、不变；繁體模式下会逐字转成繁体（仅显示层、不改提交值，可接受）。表单 text 输入的 value 不翻（只翻 button/submit 的 value）。
+
+### 服务端返回文案
+- **显示在网页 UI 里的服务端文案**（toast / 弹窗 / 行内报错，都渲染进 DOM）由前端 observer + `applyI18n` **自动翻译**：繁體完整（逐字转，连「操作失败：网络错误」都转），英文按字典命中、否则回退简中——**无需改任何后端代码**。已浏览器实测确认。
+- ⚠️ **仍为简中**：极少数经**原生 alert/confirm** 弹出的后端文案（遍历器不碰原生对话框）；对外发送的**短信 / 邮件正文**（取决于收件人语言 + 服务商预审模板，属独立子工程，未做）。
+
+### 测试
+- `node --check i18n.js` + vm 单测（繁體用词 / 英文字典 / 回退 / 占位 / `后→後` 等）通过；6 个页面（含 dashboard 4 块内联）`new Function` 解析 0 错误。
+- **dev 浏览器实测**（静态服务 public/ + 注入 `_dev_session` 超管）：① setup.html 三语切换——EN 全翻含 placeholder、繁體全翻（統一登入系統 / 創建超級管理員帳號 / 登入郵箱）；② dashboard——繁體全站覆盖（导航 / 标题 / 分区：身份與組織 / 使用者管理 / 分組標籤 / 帳號治理 / 登出與刪除…），EN chrome 覆盖（导航分组 / 项 / 模式 / 字段 / 用户管理落地页），语言选择持久化；③ observer 实测把动态插入的服务端式报错「操作失败：网络错误」繁體转为「操作失敗：網路錯誤」、「保存失败」EN 转为「Save failed」。
+- ⚠️ **未做（后续单列）**：iOS App 的 Swift 文案（独立本地化 + GitHub Actions 云编译验证，本机 Windows 无 Swift，不盲发未验证代码）；短信 / 邮件正文本地化。英文字典随各页继续补（繁體已近乎全站通用）。见 [[ui-design-preference]]。
 
 ## v3.5.147 多语言 i18n 第一步：基建 + 登录页（简体 / 繁體 / English）（用户反馈）
 

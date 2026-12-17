@@ -1384,6 +1384,11 @@ function uidOf(u) { if (!u) return '—'; if (u.uid_code) return u.uid_code; ret
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+// 把确认文案里「…」中的短语标成不翻译：繁體/英文下仍显示简中原短语，与代码里比较的字面量一致，确认不会失配。
+// 入参须是已转义的 HTML（esc 之后调用）。
+function _skipPhrases(escaped) {
+  return String(escaped).replace(/「([^」]*)」/g, '「<span data-i18n-skip>$1</span>」');
+}
 // ── 行内小图标（v3.5.114）：统一替换散落的 emoji，描边风格与左侧导航一致（viewBox 20 / currentColor / 1.6）──
 const ICON_PATHS = {
   org:    '<path d="M4 17V4.5a1 1 0 011-1h6a1 1 0 011 1V17"/><path d="M12 8.5h3.5a1 1 0 011 1V17"/><path d="M2.5 17h15"/><path d="M6.5 6.5h.01M9.5 6.5h.01M6.5 9.5h.01M9.5 9.5h.01M6.5 12.5h.01M9.5 12.5h.01"/>',
@@ -1862,6 +1867,10 @@ async function loadMe() {
       <!-- 用户菜单 -->
       <div id="user-menu" style="display:none;border-top:1px solid var(--bd);padding:6px 8px;">
         <div id="pub-switch-wrap" style="display:none;"></div>
+        <div style="padding:2px 2px 8px;">
+          <div style="font-size:10px;font-weight:700;color:var(--txd);letter-spacing:.6px;text-transform:uppercase;padding:2px 4px 6px;" data-i18n-skip>语言 / Language</div>
+          <div id="lang-row-mount"></div>
+        </div>
         <div style="padding:2px 2px 8px;">
           <div style="font-size:10px;font-weight:700;color:var(--txd);letter-spacing:.6px;text-transform:uppercase;padding:2px 4px 6px;">界面风格</div>
           <div class="skin-switch">
@@ -4138,6 +4147,7 @@ async function loadMe() {
 </div><!-- /app -->
 
 <!-- 本地 QR 生成器（同源，仅用于 2FA 绑定二维码，密钥不出客户端）-->
+<script src="/i18n.js"></script>
 <script src="/qr-mini.js"></script>
 <!-- 三方登录品牌图标（同源）-->
 <script src="/brand-icons.js"></script>
@@ -5467,7 +5477,7 @@ function _uiDialog(kind, msg, def, opts = {}) {
     ov.className = 'ui-dlg-mask';
     ov.innerHTML = `<div class="ui-dlg" role="dialog" aria-modal="true">
       <div class="ui-dlg-title">${esc(title)}</div>
-      <div class="ui-dlg-msg">${esc(text)}</div>
+      <div class="ui-dlg-msg">${_skipPhrases(esc(text))}</div>
       ${kind === 'prompt' ? (multiline ? `<textarea class="ui-dlg-input" rows="5"></textarea>` : `<input class="ui-dlg-input" type="${password ? 'password' : 'text'}" autocomplete="${password ? 'current-password' : 'off'}">`) : ''}
       <div class="ui-dlg-btns">
         ${kind === 'alert' ? '' : `<button class="btn ui-dlg-cancel">${esc(opts.cancelText || '取消')}</button>`}
@@ -15629,6 +15639,21 @@ function syncSkinUI(){
   });
 }
 syncSkinUI();
+
+// ── 多语言（v3.5.148）：账号菜单里挂切换器 + 作用域翻译器。繁體对任意中文逐字转=全覆盖；
+//    英文按字典翻、缺失回退简中。用户数据多为非中文（邮箱/UID/令牌=ASCII，翻译器只碰含中文的文本节点、不动它们），
+//    确认短语「…」已在 _uiDialog 里标 data-i18n-skip，繁體下仍显示简中原短语，不会让「请输入 X 确认」失配。──
+(function () {
+  if (!window.I18N) return;
+  // 语言切换器铺满一行，视觉对齐「界面风格」分段控件
+  try {
+    var css = document.createElement('style');
+    css.textContent = '#lang-row-mount .lang-switch{display:flex;width:100%}#lang-row-mount .lang-switch .lang-opt{flex:1;text-align:center}';
+    document.head.appendChild(css);
+  } catch (e) {}
+  I18N.mountLangSwitcher('#lang-row-mount');
+  I18N.autoInit({ noSwitcher: true });
+})();
 </script>
 </body>
 </html>
