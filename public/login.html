@@ -1230,6 +1230,7 @@
 <!-- Passkey(WebAuthn) 浏览器胶水层（同源）-->
 <script src="/brand-icons.js"></script>
 <script src="/webauthn-glue.js"></script>
+<script src="/i18n.js"></script>
 <script>
   // ═══════════════════════════════════════════
   // 平台配置（AppID 等非敏感值，服务端可模板注入）
@@ -2245,6 +2246,30 @@
     if (inApp && document.getElementById('pb-' + inApp)) {
       document.querySelectorAll('.platform-btn').forEach(b => b.classList.remove('active'));
       document.getElementById('pb-' + inApp).classList.add('active');
+    }
+
+    // ── 多语言（简体 / 繁體 / English）──
+    if (window.I18N) {
+      // 右上角语言切换器
+      var _lm = document.createElement('div');
+      _lm.id = 'lang-switch-mount';
+      _lm.setAttribute('data-i18n-skip', '');
+      _lm.style.cssText = 'position:fixed;top:14px;right:16px;z-index:60;';
+      document.body.appendChild(_lm);
+      I18N.mountLangSwitcher(_lm);
+      // 整页翻译一次（覆盖已渲染的动态内容，如第三方平台列表）
+      I18N.applyI18n(document.body);
+      // 登录页无用户数据：动态插入的内容（报错/浮层/面板）自动翻译
+      try {
+        var _obs = new MutationObserver(function (muts) {
+          for (var i = 0; i < muts.length; i++) {
+            if (muts[i].addedNodes && muts[i].addedNodes.length && muts[i].target && muts[i].target.nodeType === 1) {
+              I18N.applyI18n(muts[i].target);
+            }
+          }
+        });
+        _obs.observe(document.body, { childList: true, subtree: true });
+      } catch (_) {}
     }
   });
 

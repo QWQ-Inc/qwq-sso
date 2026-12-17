@@ -6,7 +6,7 @@
 
 ## 项目是什么
 
-**QWQ SSO** — 统一登录系统，当前版本 **v3.5.146**。
+**QWQ SSO** — 统一登录系统，当前版本 **v3.5.147**。
 
 - 部署地址：`https://qwqsso.zeabur.app`（Zeabur 托管）
 - GitHub：`https://github.com/QWQ-Inc/qwq-sso`（远端仓库已从 `uesrbai/qwq-sso` 迁移至此，v3.4.21.1）
@@ -446,6 +446,25 @@ v3.3.0 之前**只有前者**，所以"第三方登录"实际上是"第三方读
 - ⚠️ **云端会话推不了 tag**（git 代理对 `refs/tags/*` 返回 403，只能推分支）。GITHUB_TOKEN 也不能给「workflow 文件与 main 不同」的提交建引用（没有 workflows 权限）。办法：发版提交推到 main 后，手动运行 **Actions → Backfill tags**（`.github/workflows/backfill-tags.yml`，workflow_dispatch，可用 GitHub MCP `actions_run_trigger` 触发）——按提交标题 `vX.Y.Z:` 找缺 tag 的版本：最新版打在 main HEAD；旧版本打在「该版本代码 + 当前 `.github/workflows`」的快照提交上（代码与原提交完全一致），并按 CHANGELOG 建 Release。v3.5.24~v3.5.37 就是这样补上的。所以发版提交标题必须保持 `vX.Y.Z: 描述` 格式。
 
 ---
+
+## v3.5.147 多语言 i18n 第一步：基建 + 登录页（简体 / 繁體 / English）（用户反馈）
+
+三级版本。用户：「我们是不是只做了简中，没做繁中/英文。」查证：**全站只有简中、无任何 i18n**（6 个页面 `<html lang="zh-CN">`、硬编码简中,grep `i18n/locale/translat` 全是 `translate/toLocaleString/localeCompare` 误命中）。确认需求:**简中(默认)+ 繁體 + English**,覆盖**全部(含 iOS)**,登录页和控制台都能切、记住选择、首次按浏览器语言自动猜。规模:网页+后端约 1.3 万条中文片段(dashboard 5.6k / api.js 2.8k)+ iOS——**大工程,分多版本**。本版做**基建 + 登录页**(验证整套架构再铺 1.5 万行 dashboard)。
+
+### 架构(适配"无构建/单文件/原生"约束)——新文件 `public/i18n.js`(各页共用)
+- **key = 简体中文串本身**:简中=原样;**繁體=简→繁转换自动生成**(省掉逐条翻译);**English=逐条字典**。
+- **繁體转换** `s2t(str)`:`S2T` 表**只收简繁不同形的字**(同形字原样透出即正确),空格分隔的「简繁」二字对自对齐防错位(已收 ~1400 对常用差异字);`TW_PHRASE` 台港用词整词覆盖(先于逐字转换):信息→資訊 / 视频→影片 / 软件→軟體 / 默认→預設 / 界面→介面 / 登录→登入 / 用户→使用者 / 网络→網路 / 设置→設定 / 数据→資料 / 注册→註冊 / 联系→聯繫 / 下载→下載 …。⚠️ **繁體对任意中文逐字转,不限字典**——所以连动态/插值文案(如报错、平台名)也能转成繁體,近乎全覆盖;英文则只有字典里的能翻,未收的回退简中。
+- **英文字典 `EN`**(key=简中串,缺失回退简中):本版含登录页 92 条静态串 + 通用词 + 三方平台名(微信→WeChat / 企业微信→WeCom / 飞书→Feishu …)。后续版本按页/模块补。
+- **DOM 遍历翻译器 `applyI18n(root)`**:遍历文本节点 + `placeholder/title/aria-label` + 按钮 `value`,用 `t()` 翻;**跳过 `SCRIPT/STYLE/TEXTAREA/CODE/PRE` 和标 `data-i18n-skip` 的子树(用户数据/代码绝不翻)**。用 `WeakMap` 记每个节点的**原始简中**,所以反复切换语言都从源翻译(不会翻完英文再想转繁找不到 key)。`t(s, vars)` 支持 `{n}` 占位。
+- ⚠️ **刻意不自动翻译整个 DOM 的全部内容**——否则会把用户姓名、应用描述里的中文、代码示例也翻错。登录页**无用户数据**,故整页可翻。
+- **语言状态**:`localStorage.sso_lang` 记住;首次按 `navigator.language` 猜(zh-TW/HK/MO/Hant→繁體,en→英文,否则简中);`setLang` 写 `<html lang>` + 重翻 + 发 `langchange` 事件。`mountLangSwitcher(el)` 挂「简体/繁體/EN」分段切换器(自带 CSS,`data-i18n-skip`)。
+
+### 登录页接入(`public/login.html`)
+- `<script src="/i18n.js">`(在主内联脚本前,`window.t`/`window.I18N` 可用)。
+- DOMContentLoaded 末尾:右上角挂切换器 + `applyI18n(document.body)` 翻一遍已渲染内容 + **作用域 `MutationObserver`**(登录页无用户数据,动态插入的报错/浮层/平台列表自动翻译,免逐个 render 点手动调用;只观察 `childList+subtree`,`applyI18n` 只改 nodeValue/attr 不触发 childList,无死循环)。
+- ⚠️ **已知限制(v1)**:带 `${}` 插值的整句英文文案(如「选择 X 登录主体」「该主体尚未配置 XXX」报错)不在字典 key 里→英文模式回退简中(繁體因逐字转仍正常);都是多主体/误配的罕见路径,后续按需用 `t('…{x}…',{x})` 补。
+- ⚠️ 测试:`node --check i18n.js` + vm 环境单测(繁體用词/英文字典/回退/占位)通过;login.html 内联 JS 解析 0 错误;dev 浏览器实测(静态服务 public/)——切换器三语切换、EN 全翻(含平台名 WeCom/WeChat)、繁體全翻(含动态报错)、刷新持久化(上次繁體→刷新直接繁體)、`注册→註冊`/`联系→聯繫`/`环境变量→環境變數` 用词正确。
+- ⚠️ **后续版本(待做)**:dashboard 控制台(1.5 万行,分多版本,因有用户数据需按容器 scope 翻或标 `data-i18n-skip`)、其它公开页(setup/authorize/login-success/pass/access-terminal)、**后端用户可见文案**(API 报错/审计事件名/短信邮件模板——需前端带语言头 + 后端自己的字典/转换,是独立子工程)、**iOS App**(Swift 文案,靠 GitHub Actions 云编译验证)。英文字典随各页推进逐条补;繁體转换表已近乎全站通用,按需补差异字。见 [[ui-design-preference]]。
 
 ## v3.5.146 管理端侧边栏分组重做视觉层级（分类不明显/看着累/不好管理）（用户反馈）
 
