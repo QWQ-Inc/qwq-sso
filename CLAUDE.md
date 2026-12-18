@@ -6,7 +6,7 @@
 
 ## 项目是什么
 
-**QWQ SSO** — 统一登录系统，当前版本 **v3.5.149**。
+**QWQ SSO** — 统一登录系统，当前版本 **v3.5.150**。
 
 - 部署地址：`https://qwqsso.zeabur.app`（Zeabur 托管）
 - GitHub：`https://github.com/QWQ-Inc/qwq-sso`（远端仓库已从 `uesrbai/qwq-sso` 迁移至此，v3.4.21.1）
@@ -446,6 +446,30 @@ v3.3.0 之前**只有前者**，所以"第三方登录"实际上是"第三方读
 - ⚠️ **云端会话推不了 tag**（git 代理对 `refs/tags/*` 返回 403，只能推分支）。GITHUB_TOKEN 也不能给「workflow 文件与 main 不同」的提交建引用（没有 workflows 权限）。办法：发版提交推到 main 后，手动运行 **Actions → Backfill tags**（`.github/workflows/backfill-tags.yml`，workflow_dispatch，可用 GitHub MCP `actions_run_trigger` 触发）——按提交标题 `vX.Y.Z:` 找缺 tag 的版本：最新版打在 main HEAD；旧版本打在「该版本代码 + 当前 `.github/workflows`」的快照提交上（代码与原提交完全一致），并按 CHANGELOG 建 Release。v3.5.24~v3.5.37 就是这样补上的。所以发版提交标题必须保持 `vX.Y.Z: 描述` 格式。
 
 ---
+
+## v3.5.150 英文翻译补全（网页端 + iOS 英文字典从 ~600 扩到 2723+）（用户反馈：没翻译完整）
+
+三级版本。用户（另一会话截图）：v3.5.148 的英文「没翻译完整」——点名首页签到 / 本周星期 / 近期登录 / 应用管理 / 授权页 / 账号设定 / 积分商城 / 门禁 / 管理端统计·等级·门禁·API·审计 / 后端返回文案等英文模式仍回退简中。查证：**繁體全覆盖没问题（逐字转），英文是字典、此前只命中约 600 条，缺口约 2641**。本版把网页端实际出现的干净中文 UI 串逐条翻成英文。
+
+### 做法（为什么不是逐行手改 dashboard）
+- 架构不变：**繁體=运行时逐字转（全覆盖、免维护）；英文=字典**。字典翻译是英文的固有成本，只能逐条做（不送外部翻译服务——隐私）。
+- **抽取 → 翻译 → 装回**，杜绝手敲中文 key 出错：
+  - `scratchpad/en-tok2.js` 从 7 个页面抽「会渲染成 DOM 文本节点的干净中文串」：按运行时文本单元切（去 HTML 标签、`${}` 插值整条归「插值类」不进字典），滤代码/残片。得 2641 条缺失。
+  - **key 从清单按行号取（绝对精确），我只按行号产出英文值**（`en-v1..v5.jsonl` 行号制 + `en-v6.jsonl` key 制）；`en-assemble.js` 拼成 `public/i18n-en.js`（`var D={…}; I18N.addDict(D)`）。
+  - ⚠️ 第一版抽取有条「双空格=插值残渣」的过滤，**误杀了「单行短语 + 尾随换行缩进」**（如 `前往积分商城兑换权益 →\n   `）——遍历器只 trim 首尾、不折叠内部，这类 key 本该匹配。去掉该过滤后 `en-tok3.js` 又补捞 87 条（v6）。
+- 新文件 `public/i18n-en.js`（**2723 条**）；7 个页面都在 `<script src="/i18n.js">` 之后加 `<script src="/i18n-en.js">`。i18n.js 的 EN（~600）保持不动，这里只补其余。
+
+### 关键 bug / 取舍
+- 🐛 **签到条周几被字典污染**：字典里 `一→One`…`六→Six`、`日→day`（这些本就是从周几条抽来的），英文模式会把「一二三四五六日」渲染成「One Two…day」。修：① `en-assemble.js` 用 `DENY` 把这 7 个单字**排除出字典**（只在周几条出现，回退中文字符远好过错词）；② `renderCheckinWeek` 按语言出 `['M','T','W','T','F','S','S']`（en）/ 中文（zh·tw）并给每格标 `data-i18n-skip`，「本周」同样按语言出。门禁的两个星期选择器（`_BW_WD` 等）排除后回退中文字符、不再错译。
+- 🐛 **授权页语言切换器被挤成竖排**：authorize.html 有全局 `button{flex:1;padding:11px}`，把切换器 `.lang-opt` 也撑成大按钮竖排。修：i18n.js 的 `.lang-switch .lang-opt` 加 `flex:0 0 auto;width:auto;white-space:nowrap`（`.lang-switch .lang-opt` 特异性 0,2,0 > 裸 `button` 0,0,1，必胜，一处修全站）。dev 实测：注入 `button{flex:1;width:100%}` 后三按钮仍 `flex:0 0 auto`、同一行。
+- **高可见插值串改 `t('…{n}…')`**（字典翻不了带 `${}` 的整句）：首页 `用户 Lv.{n}`/`管理员 Lv.{n}`、`连续签到第 {n} 天…`、`近 {d} 天共 {n} 条`、用户列表 `共 {n} 人`、积分排行。模板 key 加进 v6。其余约 600 处插值仍简中（需逐处改 `t()`，按需再做）——已在交付说明里讲清。
+- iOS：`gen-loc.js` 改为**合并 i18n-en.js** 再生成 `Localization.swift`，iOS 英文字典 EN 从 632 扩到 **3349**，iOS 英文同步补全（`EN_IOS` 373 条仍优先）。
+
+### 测试
+- 组装：2723 条、0 坏行、0 重复键、7 排除；`node --check` i18n.js / i18n-en.js 通过；dashboard 内联 JS 4 块 0 错误；Swift 代码级括号平衡 net 0、0 重复键、0 U+FFFD。
+- **dev 浏览器实测**（静态服务 public/ + dev 超管会话）：① 英文模式首页**完全英文**——导航全英、签到条「Check in today / This week / ✓ Check in now」（不再 One/day）、「Last 30 days, 2 total」、「Go to the points store to redeem perks →」、Lv/连续签到/共 N 人 等插值经 `t()` 英文化；② 抽样 20 条管理端术语命中英文（系统配置→System Config、审计存证链、SCIM 创建用户、账号设定、门禁…）；③ 切换器在 `button{flex:1}` 下仍横排；④ **繁體 zh-TW 无回归**（登入到組織 / 系統設定 / 帳號與密碼門禁出碼 / 環境變數，插值 共 6 人 数字正确）。
+- ⚠️ 语言码是 `zh-CN / zh-TW / en`（不是 zh/tw）——测试时用错码 `setLang('tw')` 会被静默拒、误以为繁體坏了；iOS 侧 enum 是 `zh/tw/en`（各自独立）。
+- ⚠️ 仍为简中：带 `${}` 的其它插值串（约 600，需逐处 `t()`，已改高可见几处）；对外短信 / 邮件正文（独立子工程，未做）。英文字典随新功能继续补。见 [[ui-design-preference]]。
 
 ## v3.5.149 多语言 i18n 第三步：iOS 原生 App（简体 / 繁體 / English）（用户：开始做）
 

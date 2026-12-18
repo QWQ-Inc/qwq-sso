@@ -1554,7 +1554,7 @@ async function loadMe() {
     loadManagedGroups();
   }
   const isAdmin = (isPublic || orgScoped) ? false : (ME.role === 'admin' || !!ME.limited_admin || !!ME.org_admin);
-  const lvlLabel = isAdmin ? (ME.role === 'admin' ? `管理员 Lv.${ME.admin_level}` : (ME.limited_admin ? '限权管理员' : '组织管理员')) : `用户 Lv.${ME.user_level}`;
+  const lvlLabel = isAdmin ? (ME.role === 'admin' ? t('管理员 Lv.{n}', {n: ME.admin_level}) : (ME.limited_admin ? t('限权管理员') : t('组织管理员'))) : t('用户 Lv.{n}', {n: ME.user_level});
   document.getElementById('nav-urole').textContent = lvlLabel + ' · ' + uidOf(ME);
 
   // 演示模式角标
@@ -4148,6 +4148,7 @@ async function loadMe() {
 
 <!-- 本地 QR 生成器（同源，仅用于 2FA 绑定二维码，密钥不出客户端）-->
 <script src="/i18n.js"></script>
+<script src="/i18n-en.js"></script>
 <script src="/qr-mini.js"></script>
 <!-- 三方登录品牌图标（同源）-->
 <script src="/brand-icons.js"></script>
@@ -5666,7 +5667,7 @@ async function loadPointsRank() {
       <td style="text-align:right;font-variant-numeric:tabular-nums;">${(r.points || 0).toLocaleString()}</td></tr>`).join('')
     || '<tr><td colspan="4" style="text-align:center;color:var(--txd);padding:24px;">暂无数据</td></tr>';
   if (data.me && !(data.list || []).some(r => r.me)) tb.insertAdjacentHTML('beforeend',
-    `<tr><td colspan="4" style="text-align:center;color:var(--txd);font-size:12px;padding:8px;">… 前 ${data.size} 名之外 · 你排第 ${data.me.rank} 名（共 ${data.total} 人）</td></tr>`);
+    `<tr><td colspan="4" style="text-align:center;color:var(--txd);font-size:12px;padding:8px;">${t('… 前 {s} 名之外 · 你排第 {r} 名（共 {t} 人）', {s: data.size, r: data.me.rank, t: data.total})}</td></tr>`);
 }
 
 async function loadPointsLog() {
@@ -5718,7 +5719,7 @@ async function loadHome() {
   const ckBtn = document.getElementById('ck-btn');
   if (ckBtn) { ckBtn.textContent = alreadyCheckin ? '✓ 今日已签到' : '✓ 立即签到'; ckBtn.disabled = alreadyCheckin; }
   const sub = document.getElementById('ck-sub');
-  if (sub) sub.innerHTML = streak > 0 ? `连续签到第 <strong>${streak}</strong> 天，坚持下去获得额外奖励！` : '今天还没签到，签到得积分～';
+  if (sub) sub.innerHTML = streak > 0 ? t('连续签到第 {n} 天，坚持下去获得额外奖励！', {n: '<strong>' + streak + '</strong>'}) : t('今天还没签到，签到得积分～');
   renderCheckinWeek(streak, alreadyCheckin);
 
   // 登录日志
@@ -5739,7 +5740,7 @@ async function loadHome() {
 
       const days = logRes.data.windowDays || 30;
       const meta = document.getElementById('loginlog-meta');
-      if (meta) meta.textContent = `近 ${days} 天共 ${all.length} 条` + (all.length > 20 ? '（表内显示最近 20 条）' : '');
+      if (meta) meta.textContent = t('近 {d} 天共 {n} 条', {d: days, n: all.length}) + (all.length > 20 ? t('（表内显示最近 20 条）') : '');
       const btn = document.getElementById('loginlog-export-btn');
       // 导出开关由管理员的 LOGINDATE_EXPORT 控制；沙盒/演示模式没有真实文件可导
       if (btn) btn.style.display = (logRes.data.canExport && !_IS_DEV && all.length) ? '' : 'none';
@@ -5767,15 +5768,17 @@ async function exportMyLoginLogs() {
 function renderCheckinWeek(streak, already) {
   const box = document.getElementById('ck-week');
   if (!box) return;
-  const names = ['一','二','三','四','五','六','日'];
+  const _en = !!(window.I18N && I18N.getLang && I18N.getLang() === 'en');
+  const names = _en ? ['M','T','W','T','F','S','S'] : ['一','二','三','四','五','六','日'];
   const todayIdx = (new Date().getDay() + 6) % 7;   // 周一=0 … 周日=6
   const lastDoneIdx = already ? todayIdx : todayIdx - 1;  // 最近一次签到落在哪天
   const done = new Set();
   for (let i = 0; i < (streak || 0); i++) { const idx = lastDoneIdx - i; if (idx >= 0) done.add(idx); }
-  let html = '<span style="font-size:11px;color:var(--txm);margin-right:4px;">本周</span>';
+  // 周几标签按语言在此生成并标 data-i18n-skip，避免遍历器把「一/日」当数字词翻成 One/day
+  let html = `<span data-i18n-skip style="font-size:11px;color:var(--txm);margin-right:4px;">${_en ? 'This week' : '本周'}</span>`;
   for (let i = 0; i < 7; i++) {
     const cls = 'ck-day' + (done.has(i) ? ' done' : '') + (i === todayIdx ? ' today' : '');
-    html += `<div class="${cls}">${names[i]}</div>`;
+    html += `<div class="${cls}" data-i18n-skip>${names[i]}</div>`;
   }
   box.innerHTML = html;
 }
@@ -6163,7 +6166,7 @@ async function loadAdmUsers(q) {
   }
   _admUserRows = data.users;
   data.users.forEach(u => { if (_uSel.has(u.id)) _uSel.set(u.id, u); });
-  list.innerHTML = `<div class="detail-list-count" style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="user-sel-all" title="全选当前列表" onclick="userSelAll(this.checked)" style="cursor:pointer;"> 共 ${data.users.length} 人${qs ? '（搜索结果）' : (org ? '（该组织成员）' : '')}</div>` + data.users.map((u,i) => `
+  list.innerHTML = `<div class="detail-list-count" style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="user-sel-all" title="全选当前列表" onclick="userSelAll(this.checked)" style="cursor:pointer;"> ${t('共 {n} 人', {n: data.users.length})}${qs ? t('（搜索结果）') : (org ? t('（该组织成员）') : '')}</div>` + data.users.map((u,i) => `
     <div class="detail-list-item ${i===0?'active':''}" onclick="selectUserById(this,'${u.id}')" style="display:flex;gap:8px;align-items:flex-start;">
       ${u.is_public ? '<span style="width:13px;"></span>' : `<input type="checkbox" class="user-sel" data-id="${u.id}" ${_uSel.has(u.id) ? 'checked' : ''} onclick="event.stopPropagation();userSelToggle('${u.id}',this.checked)" style="margin-top:3px;cursor:pointer;">`}
       <div style="min-width:0;flex:1;"><div class="din">${esc(u.name||u.email||'—')}${u.group?`<span style="font-size:10px;font-weight:500;color:${u.group.color};margin-left:6px;">●${esc(u.group.name)}</span>`:''}</div>

@@ -638,7 +638,7 @@
     s.id = 'i18n-css';
     s.textContent =
       '.lang-switch{display:inline-flex;gap:0;border:1px solid var(--bd,#d8dcd2);border-radius:3px;overflow:hidden;background:var(--sf,#fff);}' +
-      '.lang-switch .lang-opt{border:none;background:none;cursor:pointer;font-family:inherit;font-size:12px;padding:4px 9px;color:var(--txm,#5a6355);line-height:1.6;transition:background .15s,color .15s;border-left:1px solid var(--bd,#e3e7dd);}' +
+      '.lang-switch .lang-opt{flex:0 0 auto;width:auto;min-width:0;border:none;border-radius:0;background:none;cursor:pointer;font-family:inherit;font-size:12px;font-weight:500;padding:4px 9px;margin:0;color:var(--txm,#5a6355);line-height:1.6;white-space:nowrap;transition:background .15s,color .15s;border-left:1px solid var(--bd,#e3e7dd);}' +
       '.lang-switch .lang-opt:first-child{border-left:none;}' +
       '.lang-switch .lang-opt:hover{background:var(--sf2,#eef1e8);}' +
       '.lang-switch .lang-opt.active{background:var(--ac,#5a8a00);color:#fff;font-weight:600;}';
