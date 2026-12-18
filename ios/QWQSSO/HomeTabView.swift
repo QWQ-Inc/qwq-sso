@@ -20,8 +20,8 @@ struct HomeTabView: View {
                         HStack(spacing: 12) {
                             Image(systemName: "qrcode").font(.title2)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("门禁 · 出示开门码").font(.subheadline).bold()
-                                Text("对准门口扫码机即可开门").font(.caption).opacity(0.9)
+                                Text(L("门禁 · 出示开门码")).font(.subheadline).bold()
+                                Text(L("对准门口扫码机即可开门")).font(.caption).opacity(0.9)
                             }
                             Spacer()
                             Image(systemName: "chevron.right").font(.caption)
@@ -33,10 +33,10 @@ struct HomeTabView: View {
 
                     // 积分卡
                     VStack(spacing: 6) {
-                        Text("我的积分").font(.footnote).foregroundColor(.secondary)
+                        Text(L("我的积分")).font(.footnote).foregroundColor(.secondary)
                         Text("\(points)").font(.system(size: 44, weight: .bold))
                         if streak > 0 {
-                            Text("已连续签到 \(streak) 天").font(.caption).foregroundColor(.secondary)
+                            Text(L("已连续签到 \(streak) 天")).font(.caption).foregroundColor(.secondary)
                         }
                     }
                     .frame(maxWidth: .infinity).padding(.vertical, 24)
@@ -45,7 +45,7 @@ struct HomeTabView: View {
                     Button(action: doCheckin) {
                         HStack {
                             if loading { ProgressView().tint(.white) }
-                            Text(checkedInToday ? "今日已签到" : "签到领积分")
+                            Text(checkedInToday ? L("今日已签到") : L("签到领积分"))
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 14)
                         .background(checkedInToday ? Color.gray : Color.accentColor)
@@ -59,7 +59,7 @@ struct HomeTabView: View {
 
                     if !pending.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("公告").font(.footnote).foregroundColor(.secondary)
+                            Text(L("公告")).font(.footnote).foregroundColor(.secondary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             ForEach(pending.indices, id: \.self) { i in
                                 let a = pending[i]
@@ -67,7 +67,7 @@ struct HomeTabView: View {
                                     HStack {
                                         Image(systemName: level(a) == "urgent" ? "exclamationmark.triangle.fill" : "megaphone")
                                             .foregroundColor(level(a) == "urgent" ? .red : (level(a) == "warn" ? .orange : .accentColor))
-                                        Text((a["title"] as? String) ?? "公告").foregroundColor(.primary).lineLimit(1)
+                                        Text((a["title"] as? String) ?? L("公告")).foregroundColor(.primary).lineLimit(1)
                                         Spacer()
                                         Image(systemName: "chevron.right").font(.caption).foregroundColor(.secondary)
                                     }
@@ -80,7 +80,7 @@ struct HomeTabView: View {
                 }
                 .padding(20)
             }
-            .navigationTitle("首页")
+            .navigationTitle(L("首页"))
             .refreshable { await load() }
             .task { await load() }
             .sheet(item: $openAnn) { a in
@@ -98,7 +98,7 @@ struct HomeTabView: View {
                 let r = try await state.api().checkin(token: state.token)
                 await MainActor.run {
                     points = r.total; streak = r.streak; checkedInToday = true
-                    msg = "签到成功，+\(r.points) 积分"; loading = false
+                    msg = L("签到成功，+\(r.points) 积分"); loading = false
                 }
             } catch {
                 await MainActor.run {

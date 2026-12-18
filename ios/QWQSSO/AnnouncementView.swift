@@ -24,14 +24,14 @@ struct AnnouncementDetailView: View {
                         .font(.body)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if let l = ann.link, let u = URL(string: l) {
-                        Link("查看详情", destination: u)
+                        Link(L("查看详情"), destination: u)
                     }
                 }.padding(20)
             }
-            .navigationTitle("公告").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(L("公告")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("我知道了") {
+                    Button(L("我知道了")) {
                         Task { try? await state.api().announcementRead(id: ann.id, token: state.token); onRead() }
                         dismiss()
                     }
@@ -57,7 +57,7 @@ struct AnnouncementDetailView: View {
     static func from(_ d: [String: Any]) -> AnnouncementRef {
         AnnouncementRef(
             id: (d["id"] as? String) ?? "",
-            title: (d["title"] as? String) ?? "公告",
+            title: (d["title"] as? String) ?? L("公告"),
             content: (d["content"] as? String) ?? "",
             level: (d["level"] as? String) ?? "info",
             link: d["link"] as? String

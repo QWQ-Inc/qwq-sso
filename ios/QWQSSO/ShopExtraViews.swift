@@ -15,31 +15,31 @@ struct PointsTransferView: View {
 
     var body: some View {
         Form {
-            Section("收款方") {
-                TextField("对方 UID（如 00042）", text: $toUid).keyboardType(.numbersAndPunctuation)
-                TextField("对方 用户名", text: $toName)
+            Section(L("收款方")) {
+                TextField(L("对方 UID（如 00042）"), text: $toUid).keyboardType(.numbersAndPunctuation)
+                TextField(L("对方 用户名"), text: $toName)
             }
-            Section("金额与确认") {
-                TextField("转账积分", text: $amount).keyboardType(.numberPad)
-                SecureField("登录密码", text: $password)
+            Section(L("金额与确认")) {
+                TextField(L("转账积分"), text: $amount).keyboardType(.numberPad)
+                SecureField(L("登录密码"), text: $password)
             }
             Section {
-                Button(busy ? "提交中…" : "确认转账") { submit() }
+                Button(busy ? L("提交中…") : L("确认转账")) { submit() }
                     .disabled(busy || toUid.isEmpty || toName.isEmpty || amount.isEmpty || password.isEmpty)
             }
             if let msg = msg { Text(msg).font(.footnote).foregroundColor(.secondary) }
         }
-        .navigationTitle("积分转账").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(L("积分转账")).navigationBarTitleDisplayMode(.inline)
     }
 
     private func submit() {
-        guard let amt = Int(amount), amt > 0 else { msg = "积分需为正整数"; return }
+        guard let amt = Int(amount), amt > 0 else { msg = L("积分需为正整数"); return }
         busy = true; msg = nil
         Task {
             do {
                 let r = try await state.api().pointsTransfer(toUid: toUid.trimmingCharacters(in: .whitespaces), toName: toName.trimmingCharacters(in: .whitespaces), amount: amt, password: password, token: state.token)
-                let remain = (r["remain"] as? Int).map { "，剩余 \($0)" } ?? ""
-                await MainActor.run { busy = false; msg = "转账成功\(remain)"; toUid = ""; toName = ""; amount = ""; password = "" }
+                let remain = (r["remain"] as? Int).map { L("，剩余 \($0)") } ?? ""
+                await MainActor.run { busy = false; msg = L("转账成功\(remain)"); toUid = ""; toName = ""; amount = ""; password = "" }
             } catch { await MainActor.run { busy = false; msg = error.localizedDescription } }
         }
     }
@@ -59,19 +59,19 @@ struct CouponTransferView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("收件人") {
-                    TextField("对方 UID", text: $toUid).keyboardType(.numbersAndPunctuation)
-                    TextField("对方 用户名", text: $toName)
+                Section(L("收件人")) {
+                    TextField(L("对方 UID"), text: $toUid).keyboardType(.numbersAndPunctuation)
+                    TextField(L("对方 用户名"), text: $toName)
                 }
-                Section("确认") { SecureField("登录密码", text: $password) }
+                Section(L("确认")) { SecureField(L("登录密码"), text: $password) }
                 Section {
-                    Button(busy ? "提交中…" : "确认转让") { submit() }
+                    Button(busy ? L("提交中…") : L("确认转让")) { submit() }
                         .disabled(busy || toUid.isEmpty || toName.isEmpty || password.isEmpty)
                 }
                 if let msg = msg { Text(msg).font(.footnote).foregroundColor(.red) }
             }
-            .navigationTitle("转让兑换券").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .navigationBarLeading) { Button("取消") { dismiss() } } }
+            .navigationTitle(L("转让兑换券")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .navigationBarLeading) { Button(L("取消")) { dismiss() } } }
         }
     }
 
@@ -92,20 +92,20 @@ struct ShopRecordsView: View {
     @State private var records: [[String: Any]] = []
     var body: some View {
         List {
-            if records.isEmpty { Text("暂无兑换记录").foregroundColor(.secondary) }
+            if records.isEmpty { Text(L("暂无兑换记录")).foregroundColor(.secondary) }
             ForEach(records.indices, id: \.self) { i in
                 let r = records[i]
                 VStack(alignment: .leading, spacing: 3) {
-                    Text((r["goods_name"] as? String) ?? "商品").font(.subheadline)
+                    Text((r["goods_name"] as? String) ?? L("商品")).font(.subheadline)
                     HStack {
-                        if let c = r["cost"] as? Int { Text("-\(c) 积分").font(.caption).foregroundColor(.secondary) }
+                        if let c = r["cost"] as? Int { Text(L("-\(c) 积分")).font(.caption).foregroundColor(.secondary) }
                         Spacer()
                         Text(fmt(r["created_at"] as? String)).font(.caption2).foregroundColor(.secondary)
                     }
                 }
             }
         }
-        .navigationTitle("兑换记录").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(L("兑换记录")).navigationBarTitleDisplayMode(.inline)
         .task { records = (try? await state.api().shopRecords(token: state.token)) ?? [] }
     }
     private func fmt(_ s: String?) -> String { (s ?? "").replacingOccurrences(of: "T", with: " ").replacingOccurrences(of: "Z", with: "") }
@@ -117,13 +117,13 @@ struct PointsLogView: View {
     @State private var logs: [[String: Any]] = []
     var body: some View {
         List {
-            if logs.isEmpty { Text("暂无积分记录").foregroundColor(.secondary) }
+            if logs.isEmpty { Text(L("暂无积分记录")).foregroundColor(.secondary) }
             ForEach(logs.indices, id: \.self) { i in
                 let l = logs[i]
                 let delta = (l["delta"] as? Int) ?? (l["change"] as? Int) ?? 0
                 HStack {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text((l["reason"] as? String) ?? (l["note"] as? String) ?? "积分变动").font(.subheadline)
+                        Text((l["reason"] as? String) ?? (l["note"] as? String) ?? L("积分变动")).font(.subheadline)
                         Text(fmt(l["created_at"] as? String)).font(.caption2).foregroundColor(.secondary)
                     }
                     Spacer()
@@ -133,7 +133,7 @@ struct PointsLogView: View {
                 }
             }
         }
-        .navigationTitle("积分明细").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(L("积分明细")).navigationBarTitleDisplayMode(.inline)
         .task { logs = (try? await state.api().pointsLog(token: state.token)) ?? [] }
     }
     private func fmt(_ s: String?) -> String { (s ?? "").replacingOccurrences(of: "T", with: " ").replacingOccurrences(of: "Z", with: "") }
@@ -153,14 +153,14 @@ struct LeaderboardView: View {
             if let m = me {
                 Section {
                     HStack {
-                        Text("我的名次").font(.subheadline)
+                        Text(L("我的名次")).font(.subheadline)
                         Spacer()
-                        Text("第 \((m["rank"] as? Int) ?? 0) 名 · \((m["points"] as? Int) ?? 0) 积分").font(.subheadline).bold()
+                        Text(L("第 \((m["rank"] as? Int) ?? 0) 名 · \((m["points"] as? Int) ?? 0) 积分")).font(.subheadline).bold()
                     }
                 }
             }
-            Section("前 \(size) 名（共 \(total) 人）") {
-                if list.isEmpty && error == nil { Text("暂无数据").foregroundColor(.secondary) }
+            Section(L("前 \(size) 名（共 \(total) 人）")) {
+                if list.isEmpty && error == nil { Text(L("暂无数据")).foregroundColor(.secondary) }
                 ForEach(list.indices, id: \.self) { i in
                     let r = list[i]
                     let rank = (r["rank"] as? Int) ?? (i + 1)
@@ -169,7 +169,7 @@ struct LeaderboardView: View {
                         Text(rank == 1 ? "🥇" : rank == 2 ? "🥈" : rank == 3 ? "🥉" : "\(rank)")
                             .font(rank <= 3 ? .title3 : .subheadline).frame(width: 34)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(((r["name"] as? String) ?? "—") + (mine ? "（我）" : "")).font(.subheadline).bold(mine)
+                            Text(((r["name"] as? String) ?? "—") + (mine ? L("（我）") : "")).font(.subheadline).bold(mine)
                             Text(uidText(r)).font(.caption2).foregroundColor(.secondary)
                         }
                         Spacer()
@@ -179,7 +179,7 @@ struct LeaderboardView: View {
                 }
             }
         }
-        .navigationTitle("积分排行").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(L("积分排行")).navigationBarTitleDisplayMode(.inline)
         .refreshable { await load() }
         .task { await load() }
     }

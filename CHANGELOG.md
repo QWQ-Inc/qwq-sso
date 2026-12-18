@@ -4,6 +4,17 @@
 > 推送 tag 时 `.github/workflows/release.yml` 会自动在 GitHub 为该 tag 建 Release，
 > 并把这里对应版本的小节作为 Release 说明。详尽的架构/踩坑说明见 `CLAUDE.md`。
 
+## v3.5.149
+
+多语言第三步:把三语(简体 / 繁體 / English)**做进 iOS 原生 App**。承接 v3.5.147/148 的网页端，架构沿用「key = 简中串本身;繁體=运行时简→繁;英文=逐条字典」。
+
+- **新文件 `ios/QWQSSO/Localization.swift`**(由脚本从 `public/i18n.js` 自动生成,单一数据源):`Loc` 单例 `@Published lang`(UserDefaults 持久化 + 首次按设备语言猜)、`s2t()`(移植 S2T 逐字表 2441 对 + TW_PHRASE 58 词,清理了 web 表里 2 处 mojibake)、`L()`/`t()`、`LangPicker` 分段切换器。
+- **新文件 `ios/QWQSSO/LocalizationIOS.swift`**(手维护):373 条 iOS 专属英文词条,补 web 字典没有的门禁/保管库/打印/设备/组织成员等界面文案。
+- **语言切换**:`RootView` 观察 `Loc.shared` + 顶层 `.id(lang)` → 整树重建 → 所有 `L(...)` 重新求值(镜像 web「重新遍历」的简单);当前 tab 由 `@AppStorage` 持久化、重建后不丢。「我的」页加语言选择器,登录前的「我的网域 / 登录」页也随整树切换。
+- 30 个 Swift 文件里 **555 处中文串包成 `L(...)`**(Swift 感知 codemod + 无损反向校验保证只在整串两侧插 `L(` 和 `)`);排除逻辑比较 `.contains("已签到")`;修了 codemod 误把 enum raw value `= "密码"` 包成 `= L(...)`(编译不过)→ 还原纯字面量、改在显示处 `Text(L($0.rawValue))`;平台名映射从 `static let` 改计算属性(否则 L() 冻结在首次访问语言)。
+- **英文覆盖 439/439 静态串、0 回退**;34 处带 `\(插值)` 的串英文回退简中(繁體仍逐字转),同 web 已知限制。短信/邮件正文本地化仍为独立子工程。
+- ⚠️ 本机 Windows 无 Swift 工具链,iOS 靠 GitHub Actions(macos-15)云编译验证。已做静态保障:生成/包裹文件代码级括号平衡、字典无重复键(否则运行时崩)、繁體转换与英文覆盖脚本校验。真机交互需装包确认。
+
 ## v3.5.148
 
 多语言第二步:把三语(简体 / 繁體 / English)**铺满整个网页端**——控制台 dashboard + 全部公开页(安装向导 / 授权确认 / 登录成功 / 访客通行码 / 门禁终端)。承接 v3.5.147 的登录页。

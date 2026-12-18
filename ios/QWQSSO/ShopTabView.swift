@@ -17,35 +17,35 @@ struct ShopTabView: View {
         NavigationStack {
             List {
                 if goods.isEmpty {
-                    Section("在售商品") { Text("暂无在售商品").foregroundColor(.secondary) }
+                    Section(L("在售商品")) { Text(L("暂无在售商品")).foregroundColor(.secondary) }
                 } else {
                     // 按分类分组（无分类归「在售商品」，排在最后）
                     ForEach(goodsCategories, id: \.self) { cat in
-                        Section(cat.isEmpty ? "在售商品" : cat) {
+                        Section(cat.isEmpty ? L("在售商品") : cat) {
                             ForEach(goodsIn(cat).indices, id: \.self) { i in goodsRow(goodsIn(cat)[i]) }
                         }
                     }
                 }
 
-                Section("我的兑换券") {
-                    if coupons.isEmpty { Text("还没有兑换券").foregroundColor(.secondary) }
+                Section(L("我的兑换券")) {
+                    if coupons.isEmpty { Text(L("还没有兑换券")).foregroundColor(.secondary) }
                     ForEach(coupons.indices, id: \.self) { i in couponRow(coupons[i]) }
                 }
 
-                Section("更多") {
-                    NavigationLink { PointsTransferView() } label: { Label("积分转账", systemImage: "arrow.left.arrow.right") }
-                    NavigationLink { ShopRecordsView() } label: { Label("兑换记录", systemImage: "clock.arrow.circlepath") }
-                    NavigationLink { PointsLogView() } label: { Label("积分明细", systemImage: "list.number") }
+                Section(L("更多")) {
+                    NavigationLink { PointsTransferView() } label: { Label(L("积分转账"), systemImage: "arrow.left.arrow.right") }
+                    NavigationLink { ShopRecordsView() } label: { Label(L("兑换记录"), systemImage: "clock.arrow.circlepath") }
+                    NavigationLink { PointsLogView() } label: { Label(L("积分明细"), systemImage: "list.number") }
                     if rankOn {
-                        NavigationLink { LeaderboardView() } label: { Label("积分排行", systemImage: "trophy") }
+                        NavigationLink { LeaderboardView() } label: { Label(L("积分排行"), systemImage: "trophy") }
                     }
                 }
             }
-            .navigationTitle("积分商城")
+            .navigationTitle(L("积分商城"))
             .refreshable { await load() }
             .task { await load() }
-            .alert("兑换结果", isPresented: Binding(get: { alertMsg != nil }, set: { if !$0 { alertMsg = nil } })) {
-                Button("好") { alertMsg = nil }
+            .alert(L("兑换结果"), isPresented: Binding(get: { alertMsg != nil }, set: { if !$0 { alertMsg = nil } })) {
+                Button(L("好")) { alertMsg = nil }
             } message: { Text(alertMsg ?? "") }
             .sheet(item: $reveal) { r in BlindBoxRevealView(reward: r) }
             .sheet(item: $transferCoupon, onDismiss: { Task { await load() } }) { c in
@@ -71,7 +71,7 @@ struct ShopTabView: View {
     @ViewBuilder
     private func goodsRow(_ g: [String: Any]) -> some View {
         let id = (g["id"] as? String) ?? ""
-        let name = (g["name"] as? String) ?? "商品"
+        let name = (g["name"] as? String) ?? L("商品")
         let cost = (g["cost"] as? Int) ?? 0
         let desc = (g["description"] as? String) ?? ""
         let stock = (g["stock"] as? Int) ?? -1
@@ -80,11 +80,11 @@ struct ShopTabView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text((isBlind ? "🎁 " : "") + name).font(.subheadline).bold()
                 if !desc.isEmpty { Text(desc).font(.caption).foregroundColor(.secondary) }
-                Text("\(cost) 积分" + (stock >= 0 ? " · 库存 \(stock)" : "")).font(.caption2).foregroundColor(.secondary)
+                Text(L("\(cost) 积分") + (stock >= 0 ? L(" · 库存 \(stock)") : "")).font(.caption2).foregroundColor(.secondary)
             }
             Spacer()
             Button { doExchange(id: id, name: name, isBlind: isBlind) } label: {
-                if exchangingId == id { ProgressView() } else { Text("兑换") }
+                if exchangingId == id { ProgressView() } else { Text(L("兑换")) }
             }
             .buttonStyle(.borderedProminent).controlSize(.small)
             .disabled(exchangingId != nil)
@@ -97,19 +97,19 @@ struct ShopTabView: View {
         let status = (c["status"] as? String) ?? ""
         let unused = status == "unused"
         VStack(alignment: .leading, spacing: 3) {
-            Text((c["goods_name"] as? String) ?? (c["name"] as? String) ?? "兑换券").font(.subheadline)
+            Text((c["goods_name"] as? String) ?? (c["name"] as? String) ?? L("兑换券")).font(.subheadline)
             Text(code).font(.caption).foregroundColor(.secondary).textSelection(.enabled)
             Text(couponStatus(status)).font(.caption2).foregroundColor(.secondary)
         }
         .contextMenu {
             if unused && ((c["allow_instant"] as? Int) == 1 || (c["allow_instant"] as? Bool) == true) {
-                Button { useCoupon(code) } label: { Label("使用", systemImage: "checkmark.circle") }
+                Button { useCoupon(code) } label: { Label(L("使用"), systemImage: "checkmark.circle") }
             }
             if unused && ((c["allow_transfer"] as? Int) == 1 || (c["allow_transfer"] as? Bool) == true) {
-                Button { transferCoupon = CouponRef(code: code) } label: { Label("转让", systemImage: "paperplane") }
+                Button { transferCoupon = CouponRef(code: code) } label: { Label(L("转让"), systemImage: "paperplane") }
             }
             if unused && ((c["allow_discard"] as? Int) == 1 || (c["allow_discard"] as? Bool) == true) {
-                Button(role: .destructive) { discardCoupon(code) } label: { Label("丢弃", systemImage: "trash") }
+                Button(role: .destructive) { discardCoupon(code) } label: { Label(L("丢弃"), systemImage: "trash") }
             }
         }
     }
@@ -118,7 +118,7 @@ struct ShopTabView: View {
         Task {
             do {
                 let r = try await state.api().couponUse(code: code, token: state.token)
-                await MainActor.run { alertMsg = (r["message"] as? String) ?? "已核销" }
+                await MainActor.run { alertMsg = (r["message"] as? String) ?? L("已核销") }
                 if let u = r["redirect_url"] as? String, let url = URL(string: u) {
                     await MainActor.run { UIApplication.shared.open(url) }
                 }
@@ -135,8 +135,8 @@ struct ShopTabView: View {
 
     private func couponStatus(_ s: String) -> String {
         switch s {
-        case "unused": return "未使用"; case "used": return "已使用"; case "pending": return "待开启"
-        case "transferred": return "已转送"; case "discarded": return "已丢弃"; default: return s
+        case "unused": return L("未使用"); case "used": return L("已使用"); case "pending": return L("待开启")
+        case "transferred": return L("已转送"); case "discarded": return L("已丢弃"); default: return s
         }
     }
 
@@ -151,8 +151,8 @@ struct ShopTabView: View {
                     if isBlind || (r["type"] as? String) == "blind_box" {
                         reveal = ShopTabView.blindReward(from: r)
                     } else {
-                        let remain = (r["remain"] as? Int).map { "，剩余 \($0) 积分" } ?? ""
-                        alertMsg = "「\(name)」兑换成功\(remain)"
+                        let remain = (r["remain"] as? Int).map { L("，剩余 \($0) 积分") } ?? ""
+                        alertMsg = L("「\(name)」兑换成功\(remain)")
                     }
                 }
                 await load()
@@ -166,15 +166,15 @@ struct ShopTabView: View {
     static func blindReward(from r: [String: Any]) -> BlindReward {
         let opened = (r["opened"] as? Bool) ?? true
         if !opened {
-            return BlindReward(title: "获得待开启盲盒券", detail: "去「我的兑换券」里开启查看奖励")
+            return BlindReward(title: L("获得待开启盲盒券"), detail: L("去「我的兑换券」里开启查看奖励"))
         }
         let rw = (r["reward"] as? [String: Any]) ?? [:]
-        let label = (rw["label"] as? String) ?? (rw["name"] as? String) ?? "神秘奖励"
+        let label = (rw["label"] as? String) ?? (rw["name"] as? String) ?? L("神秘奖励")
         let type = (rw["type"] as? String) ?? ""
         var detail = ""
-        if type == "points", let amt = rw["amount"] as? Int { detail = "+\(amt) 积分" }
-        else if type == "nothing" { detail = "谢谢参与" }
-        else if type == "deduct_points", let amt = rw["amount"] as? Int { detail = "-\(amt) 积分" }
+        if type == "points", let amt = rw["amount"] as? Int { detail = L("+\(amt) 积分") }
+        else if type == "nothing" { detail = L("谢谢参与") }
+        else if type == "deduct_points", let amt = rw["amount"] as? Int { detail = L("-\(amt) 积分") }
         return BlindReward(title: label, detail: detail)
     }
 

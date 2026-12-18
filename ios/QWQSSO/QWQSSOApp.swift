@@ -23,6 +23,7 @@ struct QWQSSOApp: App {
 struct RootView: View {
     @EnvironmentObject var state: AppState
     @EnvironmentObject var shortcuts: ShortcutRouter
+    @ObservedObject private var loc = Loc.shared   // 多语言：lang 变 → body 重跑 → .id 变 → 整树重建 → 所有 L(...) 重新求值
 
     /// 快捷操作「出示开门码」：只在已登录时弹；未登录先挂着，登录后自动弹出
     private var showQuickAccess: Binding<Bool> {
@@ -46,5 +47,6 @@ struct RootView: View {
         // 从「切换系统」里点「添加系统」→ 弹网域输入
         .sheet(isPresented: $state.showAddSystem) { DomainEntryView(asSheet: true) }
         .fullScreenCover(isPresented: showQuickAccess) { QuickAccessSheet().environmentObject(state) }
+        .id(loc.lang)   // 语言切换时重建整棵视图树（切换不频繁，当前 tab 由 @AppStorage 持久化不丢）
     }
 }

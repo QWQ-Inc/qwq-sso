@@ -30,32 +30,32 @@ struct MemoEditView: View {
 
     var bodyView: some View {
         Form {
-            Section("内容") {
-                TextField("标题", text: $title)
+            Section(L("内容")) {
+                TextField(L("标题"), text: $title)
                 ZStack(alignment: .topLeading) {
-                    if noteBody.isEmpty { Text("正文…").foregroundColor(.secondary).padding(.top, 8).padding(.leading, 4) }
+                    if noteBody.isEmpty { Text(L("正文…")).foregroundColor(.secondary).padding(.top, 8).padding(.leading, 4) }
                     TextEditor(text: $noteBody).frame(minHeight: 140)
                 }
-                TextField("标签（逗号分隔）", text: $tags)
+                TextField(L("标签（逗号分隔）"), text: $tags)
             }
 
             if !isNew {
-                Section("附件") {
-                    if attachments.isEmpty { Text("无附件").foregroundColor(.secondary) }
+                Section(L("附件")) {
+                    if attachments.isEmpty { Text(L("无附件")).foregroundColor(.secondary) }
                     ForEach(attachments.indices, id: \.self) { i in attachmentRow(attachments[i]) }
                         .onDelete { idx in idx.map { (attachments[$0]["id"] as? String) ?? "" }.filter { !$0.isEmpty }.forEach(deleteAttachment) }
-                    PhotosPicker(selection: $photoItem, matching: .images) { Label("添加图片", systemImage: "photo") }
-                    Button { showFileImporter = true } label: { Label("添加文件", systemImage: "doc") }
-                    Button { linkUrl = ""; linkLabel = ""; showLinkAlert = true } label: { Label("添加链接", systemImage: "link") }
-                    if uploading { HStack { ProgressView(); Text("上传中…").font(.caption).foregroundColor(.secondary) } }
+                    PhotosPicker(selection: $photoItem, matching: .images) { Label(L("添加图片"), systemImage: "photo") }
+                    Button { showFileImporter = true } label: { Label(L("添加文件"), systemImage: "doc") }
+                    Button { linkUrl = ""; linkLabel = ""; showLinkAlert = true } label: { Label(L("添加链接"), systemImage: "link") }
+                    if uploading { HStack { ProgressView(); Text(L("上传中…")).font(.caption).foregroundColor(.secondary) } }
                 }
-                Section("转交给其他用户") {
+                Section(L("转交给其他用户")) {
                     HStack {
-                        TextField("对方 邮箱/手机/UID/用户名", text: $transferAccount)
+                        TextField(L("对方 邮箱/手机/UID/用户名"), text: $transferAccount)
                             .autocorrectionDisabled(true).textInputAutocapitalization(.never)
-                        Button("转交") { doTransfer() }.disabled(transferAccount.isEmpty || saving)
+                        Button(L("转交")) { doTransfer() }.disabled(transferAccount.isEmpty || saving)
                     }
-                    Text("转交后这条备忘录归对方所有，你不再拥有。").font(.caption2).foregroundColor(.secondary)
+                    Text(L("转交后这条备忘录归对方所有，你不再拥有。")).font(.caption2).foregroundColor(.secondary)
                 }
             }
 
@@ -66,16 +66,16 @@ struct MemoEditView: View {
     var body: some View {
         NavigationStack {
             bodyView
-                .navigationTitle(isNew ? "新建备忘录" : "备忘录")
+                .navigationTitle(isNew ? L("新建备忘录") : L("备忘录"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .navigationBarLeading) { Button("取消") { dismiss() } }
+                    ToolbarItem(placement: .navigationBarLeading) { Button(L("取消")) { dismiss() } }
                     ToolbarItem(placement: .navigationBarTrailing) {
-                        Button(saving ? "保存中…" : "保存") { save() }.disabled(saving)
+                        Button(saving ? L("保存中…") : L("保存")) { save() }.disabled(saving)
                     }
                     if !isNew {
                         ToolbarItem(placement: .bottomBar) {
-                            Button(role: .destructive) { doDelete() } label: { Label("删除", systemImage: "trash") }
+                            Button(role: .destructive) { doDelete() } label: { Label(L("删除"), systemImage: "trash") }
                         }
                     }
                 }
@@ -87,12 +87,12 @@ struct MemoEditView: View {
                 .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.pdf, .image, .plainText, .commaSeparatedText, .item], allowsMultipleSelection: false) { result in
                     handleFile(result)
                 }
-                .alert("添加链接", isPresented: $showLinkAlert) {
-                    TextField("链接地址 https://…", text: $linkUrl)
-                    TextField("显示名（可选）", text: $linkLabel)
-                    Button("添加") { addLink() }
-                    Button("取消", role: .cancel) {}
-                } message: { Text("默认仅允许白名单内网域；站内相对链接 /xxx 也可") }
+                .alert(L("添加链接"), isPresented: $showLinkAlert) {
+                    TextField(L("链接地址 https://…"), text: $linkUrl)
+                    TextField(L("显示名（可选）"), text: $linkLabel)
+                    Button(L("添加")) { addLink() }
+                    Button(L("取消"), role: .cancel) {}
+                } message: { Text(L("默认仅允许白名单内网域；站内相对链接 /xxx 也可")) }
         }
     }
 
@@ -137,7 +137,7 @@ struct MemoEditView: View {
     @ViewBuilder
     private func attachmentRow(_ a: [String: Any]) -> some View {
         let kind = (a["kind"] as? String) ?? "file"
-        let name = (a["filename"] as? String) ?? "附件"
+        let name = (a["filename"] as? String) ?? L("附件")
         let aid = (a["id"] as? String) ?? ""
         if kind == "link" {
             if let u = a["url"] as? String, let url = URL(string: u) {
@@ -176,7 +176,7 @@ struct MemoEditView: View {
 
     private func save() {
         if title.trimmingCharacters(in: .whitespaces).isEmpty && noteBody.trimmingCharacters(in: .whitespaces).isEmpty {
-            err = "标题和内容不能都为空"; return
+            err = L("标题和内容不能都为空"); return
         }
         saving = true; err = nil
         Task {
@@ -229,12 +229,12 @@ struct ImagePreview: View {
                     )
                     .onTapGesture(count: 2) { withAnimation { scale = scale > 1 ? 1 : 2.5 } }
                     .contextMenu {
-                        Button { showShare = true } label: { Label("保存 / 分享", systemImage: "square.and.arrow.up") }
+                        Button { showShare = true } label: { Label(L("保存 / 分享"), systemImage: "square.and.arrow.up") }
                     }
             }
-            .navigationTitle("图片").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(L("图片")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) { Button("关闭") { dismiss() } }
+                ToolbarItem(placement: .navigationBarLeading) { Button(L("关闭")) { dismiss() } }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button { showShare = true } label: { Image(systemName: "square.and.arrow.up") }
                 }

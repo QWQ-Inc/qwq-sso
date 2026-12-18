@@ -13,7 +13,7 @@ struct DomainEntryView: View {
         VStack(spacing: 22) {
             if asSheet {
                 HStack {
-                    Button("取消") { state.showAddSystem = false }
+                    Button(L("取消")) { state.showAddSystem = false }
                     Spacer()
                 }
             }
@@ -22,17 +22,17 @@ struct DomainEntryView: View {
                 Image(systemName: "lock.shield")
                     .font(.system(size: 52))
                     .foregroundColor(.accentColor)
-                Text("QWQ 统一账号")
+                Text(L("QWQ 统一账号"))
                     .font(.title2).bold()
-                Text("请输入你所属的网域，加载对应的登录方式")
+                Text(L("请输入你所属的网域，加载对应的登录方式"))
                     .font(.footnote)
                     .foregroundColor(.secondary)
                     .multilineTextAlignment(.center)
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("所属网域").font(.caption).foregroundColor(.secondary)
-                TextField("如 qwqsso.zeabur.app", text: $input)
+                Text(L("所属网域")).font(.caption).foregroundColor(.secondary)
+                TextField(L("如 qwqsso.zeabur.app"), text: $input)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled(true)
                     .keyboardType(.URL)
@@ -49,7 +49,7 @@ struct DomainEntryView: View {
             Button(action: submit) {
                 HStack {
                     if loading { ProgressView().tint(.white) }
-                    Text(loading ? "连接中…" : "继续")
+                    Text(loading ? L("连接中…") : L("继续"))
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 13)
@@ -81,7 +81,7 @@ struct DomainEntryView: View {
                 }
             } catch {
                 await MainActor.run {
-                    self.error = "无法连接该网域：\(error.localizedDescription)"
+                    self.error = L("无法连接该网域：\(error.localizedDescription)")
                     loading = false
                 }
             }

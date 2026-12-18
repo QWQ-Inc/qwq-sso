@@ -13,25 +13,25 @@ struct PrintView: View {
     @State private var sendPrinterId: String?
 
     private let statusLabel: [String: String] = [
-        "pending": "排队中", "pending_approval": "⏳ 待审批", "printing": "打印中",
-        "done": "✅ 已完成", "failed": "❌ 失败", "canceled": "已取消",
+        "pending": L("排队中"), "pending_approval": L("⏳ 待审批"), "printing": L("打印中"),
+        "done": L("✅ 已完成"), "failed": L("❌ 失败"), "canceled": L("已取消"),
     ]
 
     var body: some View {
         List {
             Section {
                 if printers.isEmpty && !loading {
-                    Text("你所在组织还没有可用打印机，联系管理员登记后即可发打印。").foregroundColor(.secondary)
+                    Text(L("你所在组织还没有可用打印机，联系管理员登记后即可发打印。")).foregroundColor(.secondary)
                 }
                 ForEach(printers.indices, id: \.self) { i in printerRow(printers[i]) }
-            } header: { Text("可用打印机") }
+            } header: { Text(L("可用打印机")) }
 
             Section {
-                if jobs.isEmpty { Text("暂无打印任务").foregroundColor(.secondary) }
+                if jobs.isEmpty { Text(L("暂无打印任务")).foregroundColor(.secondary) }
                 ForEach(jobs.indices, id: \.self) { i in jobRow(jobs[i]) }
-            } header: { Text("我的打印任务") }
+            } header: { Text(L("我的打印任务")) }
         }
-        .navigationTitle("打印")
+        .navigationTitle(L("打印"))
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await load() }
         .task { await load() }
@@ -56,16 +56,16 @@ struct PrintView: View {
         let id = (p["id"] as? String) ?? ""
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text((p["name"] as? String) ?? "打印机").font(.headline)
+                Text((p["name"] as? String) ?? L("打印机")).font(.headline)
                 if let org = p["subject_name"] as? String, !org.isEmpty {
                     Text("· \(org)").font(.caption).foregroundColor(.secondary)
                 }
                 Spacer()
-                Button { sendPrinterId = id } label: { Label("发去打印", systemImage: "printer") }
+                Button { sendPrinterId = id } label: { Label(L("发去打印"), systemImage: "printer") }
                     .buttonStyle(.borderedProminent).controlSize(.small)
             }
-            Text([(p["color"] as? Bool ?? false) ? "彩色" : "黑白",
-                  (p["duplex"] as? Bool ?? false) ? "可双面" : "单面",
+            Text([(p["color"] as? Bool ?? false) ? L("彩色") : L("黑白"),
+                  (p["duplex"] as? Bool ?? false) ? L("可双面") : L("单面"),
                   (p["default_media"] as? String) ?? "A4"].joined(separator: " · "))
                 .font(.caption).foregroundColor(.secondary)
         }.padding(.vertical, 2)
@@ -77,7 +77,7 @@ struct PrintView: View {
         let cancelable = status == "pending" || status == "pending_approval"
         VStack(alignment: .leading, spacing: 2) {
             HStack {
-                Text((j["file_name"] as? String) ?? "文件").font(.subheadline).lineLimit(1)
+                Text((j["file_name"] as? String) ?? L("文件")).font(.subheadline).lineLimit(1)
                 if (j["watermark"] as? Bool) ?? ((j["watermark"] as? NSNumber)?.intValue == 1) { Text("🔏").font(.caption2) }
                 Spacer()
                 Text(statusLabel[status] ?? status).font(.caption)
@@ -91,7 +91,7 @@ struct PrintView: View {
                 }
                 Spacer()
                 if cancelable {
-                    Button("取消") { cancel(id) }.font(.caption2).foregroundColor(.red)
+                    Button(L("取消")) { cancel(id) }.font(.caption2).foregroundColor(.red)
                 }
             }
         }.padding(.vertical, 1)
@@ -99,8 +99,8 @@ struct PrintView: View {
 
     private func cancel(_ id: String) {
         Task {
-            do { try await state.api().cancelPrintJob(id, token: state.token); toast = "已取消"; await load() }
-            catch { toast = (error as? APIError)?.message ?? "取消失败" }
+            do { try await state.api().cancelPrintJob(id, token: state.token); toast = L("已取消"); await load() }
+            catch { toast = (error as? APIError)?.message ?? L("取消失败") }
         }
     }
     private func load() async {
@@ -138,46 +138,46 @@ struct PrintSendSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("文件") {
+                Section(L("文件")) {
                     if fileData == nil {
-                        PhotosPicker(selection: $photoItem, matching: .images) { Label("选择照片", systemImage: "photo") }
-                        Button { showFileImporter = true } label: { Label("选择文件（PDF/图片/Office）", systemImage: "doc") }
+                        PhotosPicker(selection: $photoItem, matching: .images) { Label(L("选择照片"), systemImage: "photo") }
+                        Button { showFileImporter = true } label: { Label(L("选择文件（PDF/图片/Office）"), systemImage: "doc") }
                     } else {
                         HStack {
                             Image(systemName: "doc.fill").foregroundColor(.accentColor)
                             Text(fileName).lineLimit(1)
                             Spacer()
-                            Button("重选") { fileData = nil; fileName = ""; photoItem = nil }.font(.caption)
+                            Button(L("重选")) { fileData = nil; fileName = ""; photoItem = nil }.font(.caption)
                         }
                     }
                 }
                 if !categories.isEmpty {
-                    Section("文档类别") {
-                        Picker("类别", selection: $category) {
+                    Section(L("文档类别")) {
+                        Picker(L("类别"), selection: $category) {
                             ForEach(categories.indices, id: \.self) { i in
                                 Text((categories[i]["label"] as? String) ?? "").tag((categories[i]["key"] as? String) ?? "")
                             }
                         }
                         if let c = selectedCat {
-                            let hints = [(c["watermark"] as? Bool ?? false) ? "🔏 将烧录身份水印+追踪码（仅 PDF/图片）" : "",
-                                         (c["approval"] as? Bool ?? false) ? "⏳ 需组织管理员审批后才打印" : ""].filter { !$0.isEmpty }
+                            let hints = [(c["watermark"] as? Bool ?? false) ? L("🔏 将烧录身份水印+追踪码（仅 PDF/图片）") : "",
+                                         (c["approval"] as? Bool ?? false) ? L("⏳ 需组织管理员审批后才打印") : ""].filter { !$0.isEmpty }
                             if !hints.isEmpty { Text(hints.joined(separator: "\n")).font(.caption).foregroundColor(.secondary) }
                         }
                     }
                 }
-                Section("选项") {
-                    Stepper("份数：\(copies)", value: $copies, in: 1...99)
-                    if supportsDuplex { Toggle("双面", isOn: $duplex) }
-                    if supportsColor { Toggle("彩色", isOn: $color) } else { Text("黑白打印机").font(.caption).foregroundColor(.secondary) }
+                Section(L("选项")) {
+                    Stepper(L("份数：\(copies)"), value: $copies, in: 1...99)
+                    if supportsDuplex { Toggle(L("双面"), isOn: $duplex) }
+                    if supportsColor { Toggle(L("彩色"), isOn: $color) } else { Text(L("黑白打印机")).font(.caption).foregroundColor(.secondary) }
                 }
                 if let e = err { Section { Text(e).foregroundColor(.red).font(.caption) } }
             }
-            .navigationTitle((printer["name"] as? String) ?? "发去打印")
+            .navigationTitle((printer["name"] as? String) ?? L("发去打印"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("取消") { onDone(nil); dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(L("取消")) { onDone(nil); dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(sending ? "发送中…" : "打印") { submit() }.disabled(fileData == nil || sending)
+                    Button(sending ? L("发送中…") : L("打印")) { submit() }.disabled(fileData == nil || sending)
                 }
             }
             .onAppear { if category.isEmpty { category = (categories.first { ($0["is_default"] as? Bool) ?? false }?["key"] as? String) ?? (categories.first?["key"] as? String ?? "") } }
@@ -213,9 +213,9 @@ struct PrintSendSheet: View {
                     data: data, copies: copies, duplex: duplex, color: supportsColor ? color : false,
                     category: category.isEmpty ? nil : category, token: state.token)
                 let needsApproval = (r["needs_approval"] as? Bool) ?? false
-                await MainActor.run { onDone(needsApproval ? "✓ 已提交，待管理员审批" : "✓ 已发送打印"); dismiss() }
+                await MainActor.run { onDone(needsApproval ? L("✓ 已提交，待管理员审批") : L("✓ 已发送打印")); dismiss() }
             } catch {
-                await MainActor.run { err = (error as? APIError)?.message ?? "发送失败"; sending = false }
+                await MainActor.run { err = (error as? APIError)?.message ?? L("发送失败"); sending = false }
             }
         }
     }

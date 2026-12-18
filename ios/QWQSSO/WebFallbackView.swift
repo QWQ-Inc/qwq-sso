@@ -19,11 +19,11 @@ struct WebFallbackView: View {
                 dismiss()
             }
             .ignoresSafeArea(edges: .bottom)
-            .navigationTitle("网页")
+            .navigationTitle(L("网页"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button("关闭") { dismiss() }
+                    Button(L("关闭")) { dismiss() }
                 }
             }
         }

@@ -32,7 +32,7 @@ private func orderedDepts(_ data: [[String: Any]]) -> [DeptNode] {
     let ids = Set(data.map { s($0, "id") })
     var out: [DeptNode] = []
     func walk(_ node: [String: Any], _ depth: Int) {
-        out.append(DeptNode(id: s(node, "id"), name: s(node, "name").isEmpty ? "(未命名部门)" : s(node, "name"),
+        out.append(DeptNode(id: s(node, "id"), name: s(node, "name").isEmpty ? L("(未命名部门)") : s(node, "name"),
                             depth: depth, count: (node["member_count"] as? Int) ?? 0))
         for c in byParent[s(node, "id")] ?? [] { walk(c, depth + 1) }
     }
@@ -57,14 +57,14 @@ struct OrgMembersManageView: View {
     var body: some View {
         Group {
             if orgs.isEmpty {
-                Text("没有可管理的组织").foregroundColor(.secondary)
+                Text(L("没有可管理的组织")).foregroundColor(.secondary)
             } else {
                 OrgMemberListView(orgId: orgId.isEmpty ? s(orgs[0], "id") : orgId, orgs: orgs, canWrite: canWrite,
                                   onPickOrg: { orgId = $0 })
                     .id(orgId.isEmpty ? s(orgs[0], "id") : orgId)   // 换组织重建，重新加载
             }
         }
-        .navigationTitle("人员管理")
+        .navigationTitle(L("人员管理"))
     }
 }
 
@@ -105,15 +105,15 @@ private struct OrgMemberListView: View {
         List {
             Section {
                 if orgs.count > 1 {
-                    Picker("组织", selection: Binding(get: { orgId }, set: { onPickOrg($0) })) {
+                    Picker(L("组织"), selection: Binding(get: { orgId }, set: { onPickOrg($0) })) {
                         ForEach(orgs.indices, id: \.self) { i in Text(s(orgs[i], "name")).tag(s(orgs[i], "id")) }
                     }
                 }
-                Picker("部门", selection: $filter) {
-                    Text("全部成员").tag("all")
-                    Text("未分配部门").tag("unassigned")
-                    Text("待分配").tag("pending")
-                    Text("已挂起").tag("suspended")
+                Picker(L("部门"), selection: $filter) {
+                    Text(L("全部成员")).tag("all")
+                    Text(L("未分配部门")).tag("unassigned")
+                    Text(L("待分配")).tag("pending")
+                    Text(L("已挂起")).tag("suspended")
                     ForEach(depts.indices, id: \.self) { i in
                         Text(String(repeating: "   ", count: depts[i].depth) + depts[i].name
                              + (depts[i].count > 0 ? " (\(depts[i].count))" : "")).tag(depts[i].id)
@@ -121,15 +121,15 @@ private struct OrgMemberListView: View {
                 }
             }
 
-            Section(filtered.isEmpty ? "" : "共 \(filtered.count) 人") {
-                if filtered.isEmpty && !loading { Text("没有成员").foregroundColor(.secondary) }
+            Section(filtered.isEmpty ? "" : L("共 \(filtered.count) 人")) {
+                if filtered.isEmpty && !loading { Text(L("没有成员")).foregroundColor(.secondary) }
                 ForEach(filtered.indices, id: \.self) { i in
                     let m = filtered[i]
                     memberRow(m)
                 }
             }
         }
-        .searchable(text: $q, prompt: "姓名 / UID / 邮箱")
+        .searchable(text: $q, prompt: L("姓名 / UID / 邮箱"))
         .refreshable { await load() }
         .task { await load() }
         .sheet(isPresented: Binding(get: { detail != nil }, set: { if !$0 { detail = nil } })) {
@@ -137,8 +137,8 @@ private struct OrgMemberListView: View {
                 OrgMemberDetailSheet(member: m, orgName: orgName, canWrite: canWrite) { Task { await load() } }
             }
         }
-        .alert("提示", isPresented: Binding(get: { msg != nil }, set: { if !$0 { msg = nil } })) {
-            Button("好") { msg = nil }
+        .alert(L("提示"), isPresented: Binding(get: { msg != nil }, set: { if !$0 { msg = nil } })) {
+            Button(L("好")) { msg = nil }
         } message: { Text(msg ?? "") }
     }
 
@@ -151,17 +151,17 @@ private struct OrgMemberListView: View {
                 HStack(spacing: 6) {
                     Text(s(m, "name")).font(.subheadline).bold().foregroundColor(.primary)
                     Text(memUid(m)).font(.caption).foregroundColor(.secondary)
-                    if isAdmin { Text("管理员").font(.caption2).foregroundColor(.orange) }
+                    if isAdmin { Text(L("管理员")).font(.caption2).foregroundColor(.orange) }
                     Spacer()
-                    Text(active ? "正常" : "已停用").font(.caption).foregroundColor(active ? .green : .red)
+                    Text(active ? L("正常") : L("已停用")).font(.caption).foregroundColor(active ? .green : .red)
                 }
                 HStack(spacing: 6) {
                     if !s(m, "dept_name").isEmpty {
                         Text("🏢 " + s(m, "dept_name")).font(.caption2).foregroundColor(.secondary)
                     }
-                    if pend == 1 { Text("待分配").font(.caption2).foregroundColor(.orange) }
-                    if pend == 2 { Text("已挂起").font(.caption2).foregroundColor(.red) }
-                    if !s(m, "org_uid").isEmpty { Text("工号 " + s(m, "org_uid")).font(.caption2).foregroundColor(.secondary) }
+                    if pend == 1 { Text(L("待分配")).font(.caption2).foregroundColor(.orange) }
+                    if pend == 2 { Text(L("已挂起")).font(.caption2).foregroundColor(.red) }
+                    if !s(m, "org_uid").isEmpty { Text(L("工号 ") + s(m, "org_uid")).font(.caption2).foregroundColor(.secondary) }
                 }
                 if !s(m, "email").isEmpty { Text(s(m, "email")).font(.caption2).foregroundColor(.secondary) }
             }
@@ -169,9 +169,9 @@ private struct OrgMemberListView: View {
         .swipeActions(edge: .trailing) {
             if canWrite && !isAdmin {
                 if active {
-                    Button(role: .destructive) { setStatus(m, enable: false) } label: { Text("停用") }
+                    Button(role: .destructive) { setStatus(m, enable: false) } label: { Text(L("停用")) }
                 } else {
-                    Button { setStatus(m, enable: true) } label: { Text("启用") }.tint(.green)
+                    Button { setStatus(m, enable: true) } label: { Text(L("启用")) }.tint(.green)
                 }
             }
         }
@@ -234,58 +234,58 @@ private struct OrgMemberDetailSheet: View {
                         Text(s(member, "name")).font(.headline)
                         Text(memUid(member)).font(.caption).foregroundColor(.secondary)
                         Spacer()
-                        Text(active ? "正常" : "已停用").font(.caption).foregroundColor(active ? .green : .red)
+                        Text(active ? L("正常") : L("已停用")).font(.caption).foregroundColor(active ? .green : .red)
                     }
                     if !orgName.isEmpty { Text(orgName + (s(member, "dept_name").isEmpty ? "" : " · " + s(member, "dept_name"))).font(.caption).foregroundColor(.secondary) }
                 }
 
-                Section("手机号") {
+                Section(L("手机号")) {
                     ForEach(phones.indices, id: \.self) { i in contactRow(phones[i], "phone") }
-                    if phones.isEmpty { Text("无").foregroundColor(.secondary) }
-                    if canWrite { Button { adding = "phone" } label: { Label("添加手机号", systemImage: "plus") } }
+                    if phones.isEmpty { Text(L("无")).foregroundColor(.secondary) }
+                    if canWrite { Button { adding = "phone" } label: { Label(L("添加手机号"), systemImage: "plus") } }
                 }
-                Section("邮箱 / 企业邮箱") {
+                Section(L("邮箱 / 企业邮箱")) {
                     ForEach(emails.indices, id: \.self) { i in contactRow(emails[i], "email") }
-                    if emails.isEmpty { Text("无").foregroundColor(.secondary) }
-                    if canWrite { Button { adding = "email" } label: { Label("添加邮箱", systemImage: "plus") } }
+                    if emails.isEmpty { Text(L("无")).foregroundColor(.secondary) }
+                    if canWrite { Button { adding = "email" } label: { Label(L("添加邮箱"), systemImage: "plus") } }
                 }
 
                 if canWrite && !isAdmin {
-                    Section("操作") {
-                        Button { showReset = true } label: { Label("重置登录密码", systemImage: "key") }
+                    Section(L("操作")) {
+                        Button { showReset = true } label: { Label(L("重置登录密码"), systemImage: "key") }
                         if active {
-                            Button(role: .destructive) { setStatus(false) } label: { Label("停用该成员", systemImage: "nosign") }
+                            Button(role: .destructive) { setStatus(false) } label: { Label(L("停用该成员"), systemImage: "nosign") }
                         } else {
-                            Button { setStatus(true) } label: { Label("启用该成员", systemImage: "checkmark.circle") }
+                            Button { setStatus(true) } label: { Label(L("启用该成员"), systemImage: "checkmark.circle") }
                         }
                     }
                 }
             }
-            .navigationTitle("成员")
+            .navigationTitle(L("成员"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("完成") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button(L("完成")) { dismiss() } } }
             .task { active = s(member, "status") != "disabled"; await loadContacts() }
             .sheet(isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
                 if let e = editing {
-                    ContactEditSheet(title: e.kind == "phone" ? "修改手机号" : "修改邮箱", initial: e.value, keyboard: e.kind == "phone" ? .phonePad : .emailAddress) { v in
+                    ContactEditSheet(title: e.kind == "phone" ? L("修改手机号") : L("修改邮箱"), initial: e.value, keyboard: e.kind == "phone" ? .phonePad : .emailAddress) { v in
                         saveEdit(cid: e.cid, value: v)
                     }
                 }
             }
             .sheet(isPresented: Binding(get: { adding != nil }, set: { if !$0 { adding = nil } })) {
                 if let k = adding {
-                    ContactEditSheet(title: k == "phone" ? "添加手机号" : "添加邮箱", initial: "", keyboard: k == "phone" ? .phonePad : .emailAddress) { v in
+                    ContactEditSheet(title: k == "phone" ? L("添加手机号") : L("添加邮箱"), initial: "", keyboard: k == "phone" ? .phonePad : .emailAddress) { v in
                         addContact(kind: k, value: v)
                     }
                 }
             }
-            .alert("重置登录密码", isPresented: $showReset) {
-                SecureField("新密码（至少 6 位）", text: $pw)
-                Button("取消", role: .cancel) { pw = "" }
-                Button("重置") { resetPw() }
-            } message: { Text("为 \(s(member, "name")) 设置新的登录密码") }
-            .alert("提示", isPresented: Binding(get: { msg != nil }, set: { if !$0 { msg = nil } })) {
-                Button("好") { msg = nil }
+            .alert(L("重置登录密码"), isPresented: $showReset) {
+                SecureField(L("新密码（至少 6 位）"), text: $pw)
+                Button(L("取消"), role: .cancel) { pw = "" }
+                Button(L("重置")) { resetPw() }
+            } message: { Text(L("为 \(s(member, "name")) 设置新的登录密码")) }
+            .alert(L("提示"), isPresented: Binding(get: { msg != nil }, set: { if !$0 { msg = nil } })) {
+                Button(L("好")) { msg = nil }
             } message: { Text(msg ?? "") }
         }
     }
@@ -297,9 +297,9 @@ private struct OrgMemberDetailSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(s(c, "value"))
                 HStack(spacing: 5) {
-                    if primary { Text("主要").font(.caption2).foregroundColor(.accentColor) }
-                    if src == "wecom" { Text("企业微信").font(.caption2).foregroundColor(.secondary) }
-                    else if src == "wecom_biz" { Text("企业邮箱").font(.caption2).foregroundColor(.secondary) }
+                    if primary { Text(L("主要")).font(.caption2).foregroundColor(.accentColor) }
+                    if src == "wecom" { Text(L("企业微信")).font(.caption2).foregroundColor(.secondary) }
+                    else if src == "wecom_biz" { Text(L("企业邮箱")).font(.caption2).foregroundColor(.secondary) }
                 }
             }
             Spacer()
@@ -309,7 +309,7 @@ private struct OrgMemberDetailSheet: View {
             }
         }
         .swipeActions(edge: .trailing) {
-            if canWrite { Button(role: .destructive) { delContact(s(c, "id")) } label: { Text("删除") } }
+            if canWrite { Button(role: .destructive) { delContact(s(c, "id")) } label: { Text(L("删除")) } }
         }
     }
 
@@ -335,7 +335,7 @@ private struct OrgMemberDetailSheet: View {
     private func saveEdit(cid: String, value: String) {
         Task {
             do { let j = try await state.api().request("PATCH", "/api/admin/users/\(uid)/contacts/\(cid)", body: ["value": value], token: state.token)
-                await MainActor.run { editing = nil; if (j["occupied"] as? Bool) == true { msg = "已修改，但该值已被别的账号用作登录主字段，未镜像到登录主字段。" } }
+                await MainActor.run { editing = nil; if (j["occupied"] as? Bool) == true { msg = L("已修改，但该值已被别的账号用作登录主字段，未镜像到登录主字段。") } }
                 await loadContacts(); onChanged() }
             catch { await MainActor.run { msg = error.localizedDescription } }
         }
@@ -348,10 +348,10 @@ private struct OrgMemberDetailSheet: View {
     }
     private func resetPw() {
         let p = pw; pw = ""
-        guard p.count >= 6 else { msg = "密码至少 6 位"; return }
+        guard p.count >= 6 else { msg = L("密码至少 6 位"); return }
         Task {
             do { _ = try await state.api().request("POST", "/api/admin/users/\(uid)/reset-password", body: ["password": p], token: state.token)
-                await MainActor.run { msg = "密码已重置" } }
+                await MainActor.run { msg = L("密码已重置") } }
             catch { await MainActor.run { msg = error.localizedDescription } }
         }
     }
@@ -376,7 +376,7 @@ private struct ContactEditSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("请输入", text: $value)
+                TextField(L("请输入"), text: $value)
                     .keyboardType(keyboard)
                     .autocapitalization(.none)
                     .disableAutocorrection(true)
@@ -384,9 +384,9 @@ private struct ContactEditSheet: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .navigationBarLeading) { Button(L("取消")) { dismiss() } }
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("保存") { onSave(value.trimmingCharacters(in: .whitespaces)) }
+                    Button(L("保存")) { onSave(value.trimmingCharacters(in: .whitespaces)) }
                         .disabled(value.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }

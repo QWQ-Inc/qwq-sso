@@ -5,7 +5,7 @@ struct MeTabView: View {
     @EnvironmentObject var state: AppState
     @State private var showSwitcher = false
     @State private var kycVerified = false
-    @State private var kycText = "未实名"
+    @State private var kycText = L("未实名")
     @State private var orgs: [[String: Any]] = []   // 我所属的组织 + 组织内 UID（v3.5.32）
     @State private var pendingApprovals = 0          // 待批准的登录请求（App 审批式 2FA，v3.5.94）
 
@@ -20,7 +20,7 @@ struct MeTabView: View {
                                 .font(.title3).bold().foregroundColor(.accentColor)
                         }
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(state.meName.isEmpty ? "未命名" : state.meName).font(.headline)
+                            Text(state.meName.isEmpty ? L("未命名") : state.meName).font(.headline)
                             if !state.meUid.isEmpty { Text(state.meUid).font(.caption).foregroundColor(.secondary) }
                             Text(state.domain).font(.caption2).foregroundColor(.secondary)
                         }
@@ -33,55 +33,62 @@ struct MeTabView: View {
                             HStack {
                                 Image(systemName: "person.badge.key.fill").foregroundColor(.orange)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("有 \(pendingApprovals) 个登录待批准").font(.subheadline).bold()
-                                    Text("去确认是否本人登录").font(.caption).foregroundColor(.secondary)
+                                    Text(L("有 \(pendingApprovals) 个登录待批准")).font(.subheadline).bold()
+                                    Text(L("去确认是否本人登录")).font(.caption).foregroundColor(.secondary)
                                 }
                             }
                         }
                     }
                 }
 
-                Section("账号") {
+                Section(L("账号")) {
                     HStack {
-                        Label("实名认证", systemImage: kycVerified ? "checkmark.seal.fill" : "seal")
+                        Label(L("实名认证"), systemImage: kycVerified ? "checkmark.seal.fill" : "seal")
                             .foregroundColor(kycVerified ? .green : .primary)
                         Spacer()
                         Text(kycText).font(.caption).foregroundColor(.secondary)
                     }
-                    NavigationLink { AccountSettingsView() } label: { Label("账号设定", systemImage: "gearshape") }
+                    NavigationLink { AccountSettingsView() } label: { Label(L("账号设定"), systemImage: "gearshape") }
                 }
 
                 if !orgs.isEmpty {
                     Section {
                         ForEach(orgs.indices, id: \.self) { i in
                             HStack {
-                                Label((orgs[i]["name"] as? String) ?? "组织", systemImage: "building.2")
+                                Label((orgs[i]["name"] as? String) ?? L("组织"), systemImage: "building.2")
                                 Spacer()
                                 Text((orgs[i]["org_uid"] as? String) ?? "").font(.caption).foregroundColor(.secondary)
                             }
                         }
-                    } header: { Text("我的组织") } footer: { Text("右侧是你在该组织内的编号。到「应用」页左上角可按组织查看开放给你的应用。") }
+                    } header: { Text(L("我的组织")) } footer: { Text(L("右侧是你在该组织内的编号。到「应用」页左上角可按组织查看开放给你的应用。")) }
                 }
 
-                Section("功能") {
-                    NavigationLink { RealtimeConfirmView() } label: { Label("实时确认", systemImage: "lock.rotation") }
-                    NavigationLink { VaultView() } label: { Label("验证器 / 2FA 保管库", systemImage: "key.horizontal") }
-                    NavigationLink { MyDevicesView() } label: { Label("我的设备", systemImage: "laptopcomputer.and.iphone") }
-                    NavigationLink { PrintView() } label: { Label("打印", systemImage: "printer") }
-                    NavigationLink { ScannerView(onResult: handleScan) } label: { Label("扫一扫", systemImage: "qrcode.viewfinder") }
-                    NavigationLink { LoginLogsView() } label: { Label("登录日志", systemImage: "list.bullet.rectangle") }
-                    Button { showSwitcher = true } label: { Label("切换系统", systemImage: "arrow.left.arrow.right.circle") }
-                    Button { openAuthedWeb(base: state.baseURL, token: state.token, path: "/dashboard.html") } label: { Label("打开网页控制台", systemImage: "safari") }
-                    NavigationLink { AboutView() } label: { Label("关于 / 更新", systemImage: "info.circle") }
+                Section(L("功能")) {
+                    NavigationLink { RealtimeConfirmView() } label: { Label(L("实时确认"), systemImage: "lock.rotation") }
+                    NavigationLink { VaultView() } label: { Label(L("验证器 / 2FA 保管库"), systemImage: "key.horizontal") }
+                    NavigationLink { MyDevicesView() } label: { Label(L("我的设备"), systemImage: "laptopcomputer.and.iphone") }
+                    NavigationLink { PrintView() } label: { Label(L("打印"), systemImage: "printer") }
+                    NavigationLink { ScannerView(onResult: handleScan) } label: { Label(L("扫一扫"), systemImage: "qrcode.viewfinder") }
+                    NavigationLink { LoginLogsView() } label: { Label(L("登录日志"), systemImage: "list.bullet.rectangle") }
+                    Button { showSwitcher = true } label: { Label(L("切换系统"), systemImage: "arrow.left.arrow.right.circle") }
+                    Button { openAuthedWeb(base: state.baseURL, token: state.token, path: "/dashboard.html") } label: { Label(L("打开网页控制台"), systemImage: "safari") }
+                    NavigationLink { AboutView() } label: { Label(L("关于 / 更新"), systemImage: "info.circle") }
+                }
+
+                Section {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label(L("语言 / Language"), systemImage: "globe")
+                        LangPicker()
+                    }.padding(.vertical, 2)
                 }
 
                 Section {
                     Button(role: .destructive) { state.logoutCurrent() } label: {
-                        Text("退出登录").frame(maxWidth: .infinity)
+                        Text(L("退出登录")).frame(maxWidth: .infinity)
                     }
                 }
             }
-            .navigationTitle("我的")
+            .navigationTitle(L("我的"))
             .task { await load() }
             .sheet(isPresented: $showSwitcher) { SystemSwitcherView() }
         }
@@ -105,8 +112,8 @@ struct MeTabView: View {
                 if verified {
                     let nm = (u["kyc_name"] as? String) ?? ""
                     let tail = (u["kyc_id_tail"] as? String) ?? ""
-                    kycText = "已实名 " + [nm, tail].filter { !$0.isEmpty }.joined(separator: " ")
-                } else { kycText = "未实名" }
+                    kycText = L("已实名 ") + [nm, tail].filter { !$0.isEmpty }.joined(separator: " ")
+                } else { kycText = L("未实名") }
             }
         } catch {
             await MainActor.run { state.logoutCurrent() }   // token 失效

@@ -4,6 +4,7 @@ import UIKit
 struct LoginView: View {
     @EnvironmentObject var state: AppState
 
+    // 原始值保持简中字面量（enum raw value 必须是编译期常量，不能包 L()）；显示处用 L($0.rawValue) 翻译。
     enum Mode: String, CaseIterable { case password = "密码", code = "验证码" }
     enum CodeChannel: String, CaseIterable { case email = "邮箱", phone = "手机号" }
     @State private var mode: Mode = .password
@@ -29,7 +30,7 @@ struct LoginView: View {
                     Text(state.domain).font(.footnote).foregroundColor(.secondary)
 
                     Picker("", selection: $mode) {
-                        ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                        ForEach(Mode.allCases, id: \.self) { Text(L($0.rawValue)).tag($0) }
                     }
                     .pickerStyle(.segmented)
 
@@ -43,17 +44,17 @@ struct LoginView: View {
                     Divider().padding(.vertical, 4)
                     // Passkey / 第三方 / 网页登录：走系统 Safari 会话（真 Safari 支持 Passkey），完成后深链回 App
                     Button(action: openWebAuth) {
-                        Label("Passkey / 第三方 / 网页登录", systemImage: "person.badge.key")
+                        Label(L("Passkey / 第三方 / 网页登录"), systemImage: "person.badge.key")
                             .frame(maxWidth: .infinity).padding(.vertical, 11)
                             .background(Color(.secondarySystemBackground)).cornerRadius(10)
                     }
-                    Text("含 Passkey、微信/飞书等第三方——在系统浏览器里完成后自动回到 App")
+                    Text(L("含 Passkey、微信/飞书等第三方——在系统浏览器里完成后自动回到 App"))
                         .font(.caption2).foregroundColor(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
 
                     HStack {
                         NavigationLink { ScannerView(onResult: handleScan) } label: {
-                            Label("扫码登录", systemImage: "qrcode.viewfinder")
+                            Label(L("扫码登录"), systemImage: "qrcode.viewfinder")
                         }
                         Spacer()
                     }
@@ -62,11 +63,11 @@ struct LoginView: View {
                 }
                 .padding(24)
             }
-            .navigationTitle("登录")
+            .navigationTitle(L("登录"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("切换系统") { showSwitcher = true }
+                    Button(L("切换系统")) { showSwitcher = true }
                 }
             }
             .sheet(isPresented: Binding(get: { twofaToken != nil }, set: { if !$0 { twofaToken = nil } })) {
@@ -84,9 +85,9 @@ struct LoginView: View {
 
     private var passwordForm: some View {
         VStack(spacing: 12) {
-            field("账号（邮箱/手机/UID/用户名）", text: $account, secure: false, keyboard: .default)
-            field("密码", text: $password, secure: true, keyboard: .default)
-            primaryButton(title: "登录", action: doPasswordLogin)
+            field(L("账号（邮箱/手机/UID/用户名）"), text: $account, secure: false, keyboard: .default)
+            field(L("密码"), text: $password, secure: true, keyboard: .default)
+            primaryButton(title: L("登录"), action: doPasswordLogin)
         }
     }
 
@@ -95,33 +96,33 @@ struct LoginView: View {
     private var codeForm: some View {
         VStack(spacing: 12) {
             Picker("", selection: $codeChannel) {
-                ForEach(CodeChannel.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                ForEach(CodeChannel.allCases, id: \.self) { Text(L($0.rawValue)).tag($0) }
             }
             .pickerStyle(.segmented)
             if codeChannel == .email {
-                field("邮箱", text: $email, secure: false, keyboard: .emailAddress)
+                field(L("邮箱"), text: $email, secure: false, keyboard: .emailAddress)
             } else {
-                field("手机号", text: $phone, secure: false, keyboard: .phonePad)
+                field(L("手机号"), text: $phone, secure: false, keyboard: .phonePad)
             }
             HStack {
-                field("验证码", text: $emailCode, secure: false, keyboard: .numberPad)
-                Button(codeSent ? "已发送" : "获取验证码", action: doSendCode)
+                field(L("验证码"), text: $emailCode, secure: false, keyboard: .numberPad)
+                Button(codeSent ? L("已发送") : L("获取验证码"), action: doSendCode)
                     .disabled(loading || codeTarget.isEmpty)
                     .padding(.horizontal, 10)
             }
-            primaryButton(title: "登录 / 注册", action: doCodeLogin)
+            primaryButton(title: L("登录 / 注册"), action: doCodeLogin)
         }
     }
 
     private var twofaSheet: some View {
         VStack(spacing: 16) {
-            Text("二段验证").font(.headline)
-            Text("请输入动态验证码或恢复码").font(.footnote).foregroundColor(.secondary)
-            TextField("动态码 / 恢复码", text: $twofaCode)
+            Text(L("二段验证")).font(.headline)
+            Text(L("请输入动态验证码或恢复码")).font(.footnote).foregroundColor(.secondary)
+            TextField(L("动态码 / 恢复码"), text: $twofaCode)
                 .keyboardType(.numberPad)
                 .padding(12).background(Color(.secondarySystemBackground)).cornerRadius(10)
-            primaryButton(title: "验证", action: doTwofa)
-            Button("取消") { twofaToken = nil }
+            primaryButton(title: L("验证"), action: doTwofa)
+            Button(L("取消")) { twofaToken = nil }
         }
         .padding(24)
         .presentationDetents([.medium])
@@ -210,7 +211,7 @@ struct LoginView: View {
     @MainActor private func finish(token: String?, twofa: String?) async {
         loading = false
         if let twofa = twofa { twofaToken = twofa; return }
-        guard let token = token, !token.isEmpty else { error = "登录失败"; return }
+        guard let token = token, !token.isEmpty else { error = L("登录失败"); return }
         state.setToken(token)
     }
 

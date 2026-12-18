@@ -18,7 +18,7 @@ struct RealtimeConfirmView: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            Text("在需要双重验证的地方输入下面的确认码。到期会自动更新。")
+            Text(L("在需要双重验证的地方输入下面的确认码。到期会自动更新。"))
                 .font(.footnote).foregroundColor(.secondary)
                 .multilineTextAlignment(.center).padding(.horizontal)
 
@@ -30,21 +30,21 @@ struct RealtimeConfirmView: View {
             if let err = err {
                 Text(err).font(.footnote).foregroundColor(.red).multilineTextAlignment(.center)
             } else if busy {
-                Text("获取中…").font(.caption).foregroundColor(.secondary)
+                Text(L("获取中…")).font(.caption).foregroundColor(.secondary)
             } else if left > 0 {
-                Text("\(left) 秒后过期").font(.caption).foregroundColor(.secondary)
+                Text(L("\(left) 秒后过期")).font(.caption).foregroundColor(.secondary)
             } else if !code.isEmpty {
-                Text("已过期，请刷新").font(.caption).foregroundColor(.orange)
+                Text(L("已过期，请刷新")).font(.caption).foregroundColor(.orange)
             }
 
             Button { refresh() } label: {
-                Label(code.isEmpty ? "获取确认码" : "刷新", systemImage: "arrow.clockwise")
+                Label(code.isEmpty ? L("获取确认码") : L("刷新"), systemImage: "arrow.clockwise")
             }.buttonStyle(.borderedProminent).disabled(busy)
 
             Spacer()
         }
         .padding(.top, 28)
-        .navigationTitle("实时确认")
+        .navigationTitle(L("实时确认"))
         .navigationBarTitleDisplayMode(.inline)
         .task { refresh() }
         .onReceive(timer) { _ in if left > 0 { left -= 1 } }

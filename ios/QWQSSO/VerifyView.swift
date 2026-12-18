@@ -14,15 +14,15 @@ struct IdentityVerifyView: View {
     var body: some View {
         List {
             Section {
-                Button { scanning = true } label: { Label("扫码核验", systemImage: "qrcode.viewfinder") }
+                Button { scanning = true } label: { Label(L("扫码核验"), systemImage: "qrcode.viewfinder") }
                 HStack {
-                    TextField("或粘贴 qr1 码", text: $pasted)
+                    TextField(L("或粘贴 qr1 码"), text: $pasted)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                         .font(.system(.footnote, design: .monospaced))
-                    Button("核验") { check(pasted) }.disabled(pasted.trimmingCharacters(in: .whitespaces).isEmpty || busy)
+                    Button(L("核验")) { check(pasted) }.disabled(pasted.trimmingCharacters(in: .whitespaces).isEmpty || busy)
                 }
             } footer: {
-                Text("请对方在 App「门禁」或网页出示开门码，你扫码即可看到脱敏身份信息；不会消耗对方的码。")
+                Text(L("请对方在 App「门禁」或网页出示开门码，你扫码即可看到脱敏身份信息；不会消耗对方的码。"))
             }
 
             if busy { Section { HStack { Spacer(); ProgressView(); Spacer() } } }
@@ -32,7 +32,7 @@ struct IdentityVerifyView: View {
             }
 
             if let c = card {
-                Section("核验结果") {
+                Section(L("核验结果")) {
                     HStack(spacing: 14) {
                         Image(systemName: "checkmark.seal.fill").font(.largeTitle).foregroundColor(.green)
                         VStack(alignment: .leading, spacing: 4) {
@@ -40,8 +40,8 @@ struct IdentityVerifyView: View {
                             Text((c["uid"] as? String) ?? "").font(.caption).foregroundColor(.secondary)
                         }
                     }.padding(.vertical, 4)
-                    if let s = c["subject"] as? String, !s.isEmpty { row("所在组织", s) }
-                    if let g = c["group"] as? String, !g.isEmpty { row("分组", g) }
+                    if let s = c["subject"] as? String, !s.isEmpty { row(L("所在组织"), s) }
+                    if let g = c["group"] as? String, !g.isEmpty { row(L("分组"), g) }
                     let fields = (c["fields"] as? [[String: Any]]) ?? []
                     ForEach(fields.indices, id: \.self) { i in
                         row((fields[i]["label"] as? String) ?? "", (fields[i]["value"] as? String) ?? "")
@@ -49,7 +49,7 @@ struct IdentityVerifyView: View {
                 }
             }
         }
-        .navigationTitle("身份核验")
+        .navigationTitle(L("身份核验"))
         .sheet(isPresented: $scanning) {
             ScannerView { value in check(value) }
         }
@@ -72,7 +72,7 @@ struct IdentityVerifyView: View {
                         card = c
                         UINotificationFeedbackGenerator().notificationOccurred(.success)
                     } else {
-                        err = (j["reason_text"] as? String) ?? (j["error"] as? String) ?? "核验未通过"
+                        err = (j["reason_text"] as? String) ?? (j["error"] as? String) ?? L("核验未通过")
                         UINotificationFeedbackGenerator().notificationOccurred(.error)
                     }
                 }

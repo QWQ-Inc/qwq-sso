@@ -6,7 +6,7 @@
 
 ## 项目是什么
 
-**QWQ SSO** — 统一登录系统，当前版本 **v3.5.148**。
+**QWQ SSO** — 统一登录系统，当前版本 **v3.5.149**。
 
 - 部署地址：`https://qwqsso.zeabur.app`（Zeabur 托管）
 - GitHub：`https://github.com/QWQ-Inc/qwq-sso`（远端仓库已从 `uesrbai/qwq-sso` 迁移至此，v3.4.21.1）
@@ -444,6 +444,37 @@ v3.3.0 之前**只有前者**，所以"第三方登录"实际上是"第三方读
 - 部署路径确认：本地若从 zip 解压工作，直接在 `sso-system` 子目录里操作，不要在上层目录 `git init`
 - Zeabur 会自动从 GitHub 拉取部署，`git push` 成功后无需额外操作
 - ⚠️ **云端会话推不了 tag**（git 代理对 `refs/tags/*` 返回 403，只能推分支）。GITHUB_TOKEN 也不能给「workflow 文件与 main 不同」的提交建引用（没有 workflows 权限）。办法：发版提交推到 main 后，手动运行 **Actions → Backfill tags**（`.github/workflows/backfill-tags.yml`，workflow_dispatch，可用 GitHub MCP `actions_run_trigger` 触发）——按提交标题 `vX.Y.Z:` 找缺 tag 的版本：最新版打在 main HEAD；旧版本打在「该版本代码 + 当前 `.github/workflows`」的快照提交上（代码与原提交完全一致），并按 CHANGELOG 建 Release。v3.5.24~v3.5.37 就是这样补上的。所以发版提交标题必须保持 `vX.Y.Z: 描述` 格式。
+
+---
+
+## v3.5.149 多语言 i18n 第三步：iOS 原生 App（简体 / 繁體 / English）（用户：开始做）
+
+三级版本。承接 v3.5.147/148 的网页端，把三语做进 iOS 原生 App。架构沿用 web：**key = 简中串本身**；简中=原样；**繁體=运行时简→繁转换**（覆盖任意中文含动态/插值）；**English=逐条字典**（缺失回退简中）。因 SwiftUI 没有可运行时遍历的 DOM、字符串是编译期字面量，必须逐个包成翻译函数——且**本机 Windows 无 Swift 工具链、只能靠云编译验证**，所以每一步都做了静态保障，绝不盲发编译不过的 Swift。
+
+### 架构（新文件）
+- **`ios/QWQSSO/Localization.swift`**（由 `scratchpad/gen-loc.js` 从 `public/i18n.js` **自动生成**，单一数据源避免手抄上千字的表出错）：
+  - `enum Lang { zh, tw, en }` + `Loc`（单例 `ObservableObject`，`@Published var lang` 存 UserDefaults `sso_lang`，首次按 `Locale.preferredLanguages` 猜 zh-Hant/TW/HK/MO→繁體、en→英文、否则简中）。
+  - `s2t()`：移植 web 的 S2T 逐字表（**2441 对**）+ TW_PHRASE 整词覆盖（**58 词**，先占位再逐字转再还原）。⚠️ 生成时清理了 web 表里 **2 处 mojibake**（`�module撑撐`/`鳁�titles`——web `S2T[p[0]]=p[1]` 只取前两字会丢 `撑撐`、错映射 `鳁→�`），手工补回 `撑→撐`。
+  - `L(s)`：zh 原样 / tw `s2t(s)` / en `EN_IOS[s] ?? EN[s] ?? s`。`t(s, vars)` 占位替换。`LangPicker` 分段切换器。`import Foundation`（用了 `Locale`/`UserDefaults`，不靠 SwiftUI 传递导出）。
+- **`ios/QWQSSO/LocalizationIOS.swift`**（手维护）：**373 条 iOS 专属英文词条**，补 web 字典（`EN` 632 条）没有的门禁/保管库/打印/设备/组织成员/登录/我的 等界面文案。
+
+### 语言切换 = 整树重建（镜像 web「重新遍历」）
+- `RootView` 加 `@ObservedObject var loc = Loc.shared` + 顶层 `.id(loc.lang)`：lang 变 → RootView.body 重跑 → `.id` 变 → **整棵视图树重建 → 所有 `L(...)` 重新求值**。只需动根视图（不必每个子视图观察 loc），语言切换不频繁、成本无所谓。
+- `MainTabView` 的 tab 改用 `@AppStorage("sso_tab")` 持久化 + `.tag(0..4)`：`.id` 重建会销毁 TabView 内部选中态，用 AppStorage 存住，重建后**仍停在原 tab**（在「我的」里切语言就留在「我的」）。
+- 切换器放「我的」页（`LangPicker`）；登录前的 `DomainEntryView`/`LoginView` 也随整树 `.id` 切换（用户要「登录页也能切」——重建即覆盖，picker 本身暂只在「我的」）。
+
+### 字符串包裹（Swift 感知 codemod + 无损校验）
+- `scratchpad/wrap-l.js`：Swift 分词（跳过 `//`、`/* */`、`"""`多行、`#"..."#`原始串，正确消费串内 `\( )` 插值含嵌套串），把**含中文的普通双引号串**包成 `L(...)`。30 个文件共 **555 处**（文件内去重前 620）。
+- **无损反向校验**（本机无编译器的替代安全网）：对输出做「拆包」（`L("X")`→`"X"`）必须与原文件**逐字节相等**，证明只在整串两侧插了 `L(` 和 `)`、没动别的 → 配合「所有包裹点都在表达式位置」即编译安全。全 36 文件 lossless=true。
+- **排除逻辑位置**：`.contains("已签到")`（比对服务端固定简中报错，翻了会失配）、`==`/`!=`/`[下标]`/`.hasPrefix` 右侧；`case "unused"` 这类 ASCII 键本就不含中文不碰。
+- 🐛 **codemod 制造又修掉的编译级 bug**：它把 `enum Mode: String { case password = "密码" }` 的 **raw value** 包成了 `= L("密码")`——enum raw value 必须是编译期常量、函数调用不合法、**编译不过**（我最初 grep 用 `$` 行尾锚点漏了同行多 case 的写法）。修：还原成纯简中字面量（raw value 只用于显示、逻辑靠 `.password` 等 case），改在显示处 `Text(L($0.rawValue))`。
+- 🐛 **缓存 bug**：`Models.swift` 的 `static let names`（平台名映射）值里调 `L()`——`static let` 全进程只初始化一次，语言切换后 `.id` 重建视图也不重算它 → 平台名冻结在首次访问语言。改成 `static var names { [...] }` 计算属性，每次读重算。
+
+### 测试与范围
+- 英文覆盖 **439/439 静态串、0 回退**；**34 处带 `\(插值)` 的串**英文回退简中（繁體仍逐字转），同 web 已知限制（key 含动态插值无法字典命中）。
+- 静态保障（本机无 swiftc）：`s2t` 用 Node 复刻 Swift 表验证（登录→登入 / 账号→帳號 / 系统配置→系統設定 / 环境变量→環境變數 / 门禁出码→門禁出碼 / 保管库→保管庫 / 请稍后→請稍後 / 组织→組織 / 打印机→列印機 / 双面→雙面 全对）；生成/手改文件**代码级括号平衡**（跳过字符串统计，净 0）；两个字典**无重复键**（Swift 字典字面量重复键是运行时崩溃）；U+FFFD 替换符 0。
+- ⚠️ iOS 靠 **GitHub Actions（macos-15）云编译**验证（push 到 main 即触发 `ios.yml`）；真机交互、语言切换的实际表现需装包确认。XcodeGen 的 `sources: QWQSSO` 自动纳入两个新文件、无需改 project.yml。
+- ⚠️ **未做**：对外发送的**短信 / 邮件正文**本地化（取决于收件人语言 + 服务商预审模板，独立子工程）；英文字典随新功能继续补（繁體已近乎全覆盖）。至此 i18n 三步（登录页 v3.5.147 / 网页端 v3.5.148 / iOS v3.5.149）主体完成。见 [[ui-design-preference]]。
 
 ---
 

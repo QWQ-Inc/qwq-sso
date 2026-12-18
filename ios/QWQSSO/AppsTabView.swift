@@ -24,7 +24,7 @@ struct AppsTabView: View {
 
     private var orgKey: String { "sso_current_org|" + state.domain }
     private var curOrgName: String {
-        orgs.first { ($0["id"] as? String) == curOrg }.flatMap { $0["name"] as? String } ?? "全部组织"
+        orgs.first { ($0["id"] as? String) == curOrg }.flatMap { $0["name"] as? String } ?? L("全部组织")
     }
 
     private let cols = [GridItem(.adaptive(minimum: 72), spacing: 14)]
@@ -69,18 +69,18 @@ struct AppsTabView: View {
                     if !categories.isEmpty {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 8) {
-                                chip("全部", "")
+                                chip(L("全部"), "")
                                 ForEach(categories, id: \.self) { c in chip(c, c) }
                             }.padding(.horizontal)
                         }
                     }
                     if !filtering && hasTools {
-                        Text("管理工具").font(.footnote).foregroundColor(.secondary).padding(.horizontal)
+                        Text(L("管理工具")).font(.footnote).foregroundColor(.secondary).padding(.horizontal)
                         LazyVGrid(columns: cols, spacing: 18) { toolTiles }.padding(.horizontal)
-                        Text("应用").font(.footnote).foregroundColor(.secondary).padding(.horizontal)
+                        Text(L("应用")).font(.footnote).foregroundColor(.secondary).padding(.horizontal)
                     }
                     if apps.isEmpty && !loading {
-                        Text("暂无可用应用").foregroundColor(.secondary).padding()
+                        Text(L("暂无可用应用")).foregroundColor(.secondary).padding()
                     }
                     LazyVGrid(columns: cols, spacing: 18) {
                         if filtering {
@@ -94,18 +94,18 @@ struct AppsTabView: View {
                 }
                 .padding(.vertical, 8)
             }
-            .navigationTitle("应用中心")
+            .navigationTitle(L("应用中心"))
             .toolbar {
                 if !orgs.isEmpty {
                     ToolbarItem(placement: .navigationBarLeading) {
                         Menu {
-                            Button { pickOrg("") } label: { orgRow("全部我的组织", checked: curOrg.isEmpty) }
+                            Button { pickOrg("") } label: { orgRow(L("全部我的组织"), checked: curOrg.isEmpty) }
                             ForEach(orgs.indices, id: \.self) { i in
                                 let o = orgs[i]
                                 let oid = (o["id"] as? String) ?? ""
                                 let uid = (o["org_uid"] as? String) ?? ""
                                 Button { pickOrg(oid) } label: {
-                                    orgRow(((o["name"] as? String) ?? "组织") + (uid.isEmpty ? "" : "（\(uid)）"), checked: curOrg == oid)
+                                    orgRow(((o["name"] as? String) ?? L("组织")) + (uid.isEmpty ? "" : "（\(uid)）"), checked: curOrg == oid)
                                 }
                             }
                         } label: {
@@ -117,31 +117,31 @@ struct AppsTabView: View {
                     Button { newFolderName = ""; newFolderFor = .some(nil) } label: { Image(systemName: "folder.badge.plus") }
                 }
             }
-            .searchable(text: $search, prompt: "搜索应用")
+            .searchable(text: $search, prompt: L("搜索应用"))
             .refreshable { await load() }
             .task { await load() }
             .sheet(isPresented: Binding(get: { openFolderId != nil }, set: { if !$0 { openFolderId = nil } })) {
                 if let fid = openFolderId, let f = folders.first(where: { sid($0) == fid }) { folderSheet(f) }
             }
-            .confirmationDialog((actionApp?["name"] as? String) ?? "应用",
+            .confirmationDialog((actionApp?["name"] as? String) ?? L("应用"),
                                 isPresented: Binding(get: { actionApp != nil }, set: { if !$0 { actionApp = nil } }),
                                 titleVisibility: .visible) {
                 if let a = actionApp { appActions(a) }
             }
-            .confirmationDialog("移到文件夹", isPresented: Binding(get: { movingApp != nil }, set: { if !$0 { movingApp = nil } }), titleVisibility: .visible) {
+            .confirmationDialog(L("移到文件夹"), isPresented: Binding(get: { movingApp != nil }, set: { if !$0 { movingApp = nil } }), titleVisibility: .visible) {
                 if let a = movingApp { moveActions(a) }
             }
-            .alert("新建文件夹", isPresented: Binding(get: { newFolderFor != nil }, set: { if !$0 { newFolderFor = nil } })) {
-                TextField("文件夹名称", text: $newFolderName)
-                Button("取消", role: .cancel) { newFolderFor = nil }
-                Button("创建") {
+            .alert(L("新建文件夹"), isPresented: Binding(get: { newFolderFor != nil }, set: { if !$0 { newFolderFor = nil } })) {
+                TextField(L("文件夹名称"), text: $newFolderName)
+                Button(L("取消"), role: .cancel) { newFolderFor = nil }
+                Button(L("创建")) {
                     let target = newFolderFor ?? nil
                     newFolderFor = nil
                     createFolder(name: newFolderName, appId: target)
                 }
             }
-            .alert("提示", isPresented: Binding(get: { msg != nil }, set: { if !$0 { msg = nil } })) {
-                Button("好") { msg = nil }
+            .alert(L("提示"), isPresented: Binding(get: { msg != nil }, set: { if !$0 { msg = nil } })) {
+                Button(L("好")) { msg = nil }
             } message: { Text(msg ?? "") }
         }
     }
@@ -151,24 +151,24 @@ struct AppsTabView: View {
     @ViewBuilder private var toolTiles: some View {
         if let mem = tools["members"] as? [String: Any] {
             NavigationLink { OrgMembersManageView(orgs: (mem["orgs"] as? [[String: Any]]) ?? [], canWrite: (mem["write"] as? Bool) ?? false) }
-                label: { ToolTile(title: "人员管理", symbol: "person.3.fill", color: .purple) }
+                label: { ToolTile(title: L("人员管理"), symbol: "person.3.fill", color: .purple) }
                 .buttonStyle(.plain)
         }
         if let acc = tools["access"] as? [String: Any] {
             NavigationLink { AccessManageView(isAdmin: (acc["admin"] as? Bool) ?? false, canPass: (acc["passes"] as? Bool) ?? false, passDoors: passDoors) }
-                label: { ToolTile(title: "门禁", symbol: "door.left.hand.closed", color: .blue) }
+                label: { ToolTile(title: L("门禁"), symbol: "door.left.hand.closed", color: .blue) }
                 .buttonStyle(.plain)
         }
         if tools["devices"] is [String: Any] {
-            NavigationLink { DevicesManageView() } label: { ToolTile(title: "设备管理", symbol: "laptopcomputer.and.iphone", color: .teal) }
+            NavigationLink { DevicesManageView() } label: { ToolTile(title: L("设备管理"), symbol: "laptopcomputer.and.iphone", color: .teal) }
                 .buttonStyle(.plain)
         }
         if tools["verify"] is [String: Any] {
-            NavigationLink { IdentityVerifyView() } label: { ToolTile(title: "身份核验", symbol: "person.text.rectangle", color: .orange) }
+            NavigationLink { IdentityVerifyView() } label: { ToolTile(title: L("身份核验"), symbol: "person.text.rectangle", color: .orange) }
                 .buttonStyle(.plain)
         }
         if let us = tools["users"] as? [String: Any] {
-            NavigationLink { AdminUsersView(canWrite: (us["write"] as? Bool) ?? false) } label: { ToolTile(title: "用户管理", symbol: "person.2.fill", color: .indigo) }
+            NavigationLink { AdminUsersView(canWrite: (us["write"] as? Bool) ?? false) } label: { ToolTile(title: L("用户管理"), symbol: "person.2.fill", color: .indigo) }
                 .buttonStyle(.plain)
         }
     }
@@ -197,7 +197,7 @@ struct AppsTabView: View {
                     if busyId == id { ProgressView().padding(4) }
                     else if authed { Circle().fill(Color.green).frame(width: 10, height: 10).offset(x: 3, y: -3) }
                 }
-                Text((a["name"] as? String) ?? "应用").font(.caption2).lineLimit(1).foregroundColor(.primary)
+                Text((a["name"] as? String) ?? L("应用")).font(.caption2).lineLimit(1).foregroundColor(.primary)
             }
         }
         .buttonStyle(.plain)
@@ -218,12 +218,12 @@ struct AppsTabView: View {
                     }
                 }
                 .frame(width: 56, height: 56)
-                Text((f["name"] as? String) ?? "文件夹").font(.caption2).lineLimit(1).foregroundColor(.primary)
+                Text((f["name"] as? String) ?? L("文件夹")).font(.caption2).lineLimit(1).foregroundColor(.primary)
             }
         }
         .buttonStyle(.plain)
         .contextMenu {
-            Button(role: .destructive) { deleteFolder(sid(f)) } label: { Label("删除文件夹", systemImage: "trash") }
+            Button(role: .destructive) { deleteFolder(sid(f)) } label: { Label(L("删除文件夹"), systemImage: "trash") }
         }
     }
 
@@ -238,18 +238,18 @@ struct AppsTabView: View {
     @ViewBuilder
     private func appActions(_ a: [String: Any]) -> some View {
         let id = sid(a)
-        let name = (a["name"] as? String) ?? "应用"
+        let name = (a["name"] as? String) ?? L("应用")
         let authed = isAuthed(a)
         let hasLaunch = !((a["launch_url"] as? String) ?? "").isEmpty
         if authed || hasLaunch {
-            Button { openApp(id: id, name: name) } label: { Label("打开", systemImage: "arrow.up.right.square") }
+            Button { openApp(id: id, name: name) } label: { Label(L("打开"), systemImage: "arrow.up.right.square") }
         }
         if !authed {
-            Button { authorize(id: id) } label: { Label("授权", systemImage: "checkmark.shield") }
+            Button { authorize(id: id) } label: { Label(L("授权"), systemImage: "checkmark.shield") }
         }
-        Button { movingApp = a } label: { Label("移到文件夹…", systemImage: "folder") }
+        Button { movingApp = a } label: { Label(L("移到文件夹…"), systemImage: "folder") }
         if authed {
-            Button(role: .destructive) { revoke(id: id) } label: { Label("取消授权", systemImage: "xmark.shield") }
+            Button(role: .destructive) { revoke(id: id) } label: { Label(L("取消授权"), systemImage: "xmark.shield") }
         }
     }
 
@@ -259,10 +259,10 @@ struct AppsTabView: View {
         let cur = folderOf(id).map { sid($0) }
         ForEach(folders.indices, id: \.self) { i in
             let f = folders[i]
-            Button(((f["name"] as? String) ?? "文件夹") + (cur == sid(f) ? " ✓" : "")) { assign(appId: id, folderId: sid(f)) }
+            Button(((f["name"] as? String) ?? L("文件夹")) + (cur == sid(f) ? " ✓" : "")) { assign(appId: id, folderId: sid(f)) }
         }
-        Button("新建文件夹并放入…") { newFolderName = ""; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { newFolderFor = .some(id) } }
-        if cur != nil { Button("移出文件夹") { assign(appId: id, folderId: nil) } }
+        Button(L("新建文件夹并放入…")) { newFolderName = ""; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { newFolderFor = .some(id) } }
+        if cur != nil { Button(L("移出文件夹")) { assign(appId: id, folderId: nil) } }
     }
 
     // ── 动作 ──
@@ -299,7 +299,7 @@ struct AppsTabView: View {
                 await MainActor.run {
                     busyId = nil
                     if let u = URL(string: urlStr) { UIApplication.shared.open(u) }
-                    else { msg = "无法打开该应用" }
+                    else { msg = L("无法打开该应用") }
                 }
             } catch {
                 await MainActor.run { busyId = nil; msg = error.localizedDescription }
@@ -351,7 +351,7 @@ private struct FolderSheet: View {
         NavigationStack {
             ScrollView {
                 if apps.isEmpty {
-                    Text("文件夹是空的。在应用上长按 →「移到文件夹」即可放进来。").font(.footnote).foregroundColor(.secondary).padding()
+                    Text(L("文件夹是空的。在应用上长按 →「移到文件夹」即可放进来。")).font(.footnote).foregroundColor(.secondary).padding()
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 14)], spacing: 18) {
                     ForEach(apps.indices, id: \.self) { i in
@@ -359,27 +359,27 @@ private struct FolderSheet: View {
                         Button { onTap(a) } label: {
                             VStack(spacing: 6) {
                                 AppIconView(app: a, base: base, size: 56)
-                                Text((a["name"] as? String) ?? "应用").font(.caption2).lineLimit(1).foregroundColor(.primary)
+                                Text((a["name"] as? String) ?? L("应用")).font(.caption2).lineLimit(1).foregroundColor(.primary)
                             }
                         }.buttonStyle(.plain)
                     }
                 }.padding()
             }
-            .navigationTitle((folder["name"] as? String) ?? "文件夹")
+            .navigationTitle((folder["name"] as? String) ?? L("文件夹"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) { Button("完成") { dismiss() } }
+                ToolbarItem(placement: .navigationBarLeading) { Button(L("完成")) { dismiss() } }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Menu {
-                        Button { name = (folder["name"] as? String) ?? ""; renaming = true } label: { Label("重命名", systemImage: "pencil") }
-                        Button(role: .destructive) { onDelete() } label: { Label("删除文件夹", systemImage: "trash") }
+                        Button { name = (folder["name"] as? String) ?? ""; renaming = true } label: { Label(L("重命名"), systemImage: "pencil") }
+                        Button(role: .destructive) { onDelete() } label: { Label(L("删除文件夹"), systemImage: "trash") }
                     } label: { Image(systemName: "ellipsis.circle") }
                 }
             }
-            .alert("重命名文件夹", isPresented: $renaming) {
-                TextField("名称", text: $name)
-                Button("取消", role: .cancel) {}
-                Button("保存") { onRename(name) }
+            .alert(L("重命名文件夹"), isPresented: $renaming) {
+                TextField(L("名称"), text: $name)
+                Button(L("取消"), role: .cancel) {}
+                Button(L("保存")) { onRename(name) }
             }
         }
         .presentationDetents([.medium, .large])

@@ -12,12 +12,12 @@ struct LoginApprovalsView: View {
     var body: some View {
         List {
             if items.isEmpty {
-                Text("当前没有待批准的登录请求。\n在别处登录你的账号时,这里会出现「批准/拒绝」。")
+                Text(L("当前没有待批准的登录请求。\n在别处登录你的账号时,这里会出现「批准/拒绝」。"))
                     .font(.footnote).foregroundColor(.secondary)
             }
             ForEach(items.indices, id: \.self) { i in row(items[i]) }
         }
-        .navigationTitle("登录审批")
+        .navigationTitle(L("登录审批"))
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await load() }
         .task { await load(); startPoll() }
@@ -36,18 +36,18 @@ struct LoginApprovalsView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Image(systemName: "person.badge.key").foregroundColor(.orange)
-                Text("有一次登录请求").font(.headline)
+                Text(L("有一次登录请求")).font(.headline)
             }
             Group {
-                Text("方式：\((d["method"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "账号登录")")
-                if let ip = d["ip"] as? String, !ip.isEmpty { Text("来源 IP：\(ip)") }
-                Text("时间：\((d["created_at"] as? String) ?? "")")
+                Text(L("方式：\((d["method"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "账号登录")"))
+                if let ip = d["ip"] as? String, !ip.isEmpty { Text(L("来源 IP：\(ip)")) }
+                Text(L("时间：\((d["created_at"] as? String) ?? "")"))
             }.font(.caption).foregroundColor(.secondary)
-            Text("不是你本人在登录?请点拒绝。").font(.caption2).foregroundColor(.secondary)
+            Text(L("不是你本人在登录?请点拒绝。")).font(.caption2).foregroundColor(.secondary)
             HStack(spacing: 10) {
-                Button { decide(id, "approve") } label: { Label("批准", systemImage: "checkmark.circle.fill") }
+                Button { decide(id, "approve") } label: { Label(L("批准"), systemImage: "checkmark.circle.fill") }
                     .buttonStyle(.borderedProminent).controlSize(.small).tint(.green)
-                Button(role: .destructive) { decide(id, "deny") } label: { Label("拒绝", systemImage: "xmark.circle") }
+                Button(role: .destructive) { decide(id, "deny") } label: { Label(L("拒绝"), systemImage: "xmark.circle") }
                     .buttonStyle(.bordered).controlSize(.small)
                 if busyId == id { ProgressView().controlSize(.small) }
             }.padding(.top, 2)
@@ -69,10 +69,10 @@ struct LoginApprovalsView: View {
         Task {
             do {
                 try await state.api().decideApproval(id, action: action, token: state.token)
-                await MainActor.run { toast = action == "approve" ? "已批准,回到登录设备即可进入" : "已拒绝该登录"; busyId = nil }
+                await MainActor.run { toast = action == "approve" ? L("已批准,回到登录设备即可进入") : L("已拒绝该登录"); busyId = nil }
                 await load()
             } catch {
-                await MainActor.run { toast = "操作失败"; busyId = nil }
+                await MainActor.run { toast = L("操作失败"); busyId = nil }
             }
         }
     }

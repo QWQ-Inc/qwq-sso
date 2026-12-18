@@ -47,7 +47,7 @@ struct AdminUsersView: View {
 
     var body: some View {
         List {
-            if list.isEmpty && !loading { Text("没有找到用户").foregroundColor(.secondary) }
+            if list.isEmpty && !loading { Text(L("没有找到用户")).foregroundColor(.secondary) }
             ForEach(list.indices, id: \.self) { i in
                 let u = list[i]
                 let active = str(u, "status") != "disabled"
@@ -55,9 +55,9 @@ struct AdminUsersView: View {
                     HStack {
                         Text(str(u, "name")).font(.subheadline).bold()
                         Text(uidText(u)).font(.caption).foregroundColor(.secondary)
-                        if str(u, "role") == "admin" { Text("管理员").font(.caption2).foregroundColor(.orange) }
+                        if str(u, "role") == "admin" { Text(L("管理员")).font(.caption2).foregroundColor(.orange) }
                         Spacer()
-                        Text(active ? "正常" : "已停用").font(.caption).foregroundColor(active ? .green : .red)
+                        Text(active ? L("正常") : L("已停用")).font(.caption).foregroundColor(active ? .green : .red)
                     }
                     let contact = [str(u, "email"), str(u, "phone")].filter { !$0.isEmpty }.joined(separator: " · ")
                     if !contact.isEmpty { Text(contact).font(.caption).foregroundColor(.secondary) }
@@ -65,21 +65,21 @@ struct AdminUsersView: View {
                 .swipeActions(edge: .trailing) {
                     if canWrite {
                         if active {
-                            Button(role: .destructive) { setStatus(str(u, "id"), enable: false) } label: { Text("停用") }
+                            Button(role: .destructive) { setStatus(str(u, "id"), enable: false) } label: { Text(L("停用")) }
                         } else {
-                            Button { setStatus(str(u, "id"), enable: true) } label: { Text("启用") }.tint(.green)
+                            Button { setStatus(str(u, "id"), enable: true) } label: { Text(L("启用")) }.tint(.green)
                         }
                     }
                 }
             }
         }
-        .navigationTitle("用户管理")
-        .searchable(text: $q, prompt: "UID / 姓名 / 邮箱 / 手机")
+        .navigationTitle(L("用户管理"))
+        .searchable(text: $q, prompt: L("UID / 姓名 / 邮箱 / 手机"))
         .onSubmit(of: .search) { Task { await load() } }
         .refreshable { await load() }
         .task { await load() }
-        .alert("提示", isPresented: Binding(get: { msg != nil }, set: { if !$0 { msg = nil } })) {
-            Button("好") { msg = nil }
+        .alert(L("提示"), isPresented: Binding(get: { msg != nil }, set: { if !$0 { msg = nil } })) {
+            Button(L("好")) { msg = nil }
         } message: { Text(msg ?? "") }
     }
 
@@ -104,8 +104,8 @@ struct AdminUsersView: View {
 
 // MARK: - 设备管理
 
-private let deviceKinds: [(String, String)] = [("apple", "Apple 设备"), ("google", "Google 设备"), ("microsoft", "Microsoft 设备"), ("access_controller", "门禁机"), ("card_reader", "读卡器")]
-private let deviceStatus: [(String, String)] = [("active", "正常"), ("disabled", "停用"), ("lost", "丢失")]
+private let deviceKinds: [(String, String)] = [("apple", L("Apple 设备")), ("google", L("Google 设备")), ("microsoft", L("Microsoft 设备")), ("access_controller", L("门禁机")), ("card_reader", L("读卡器"))]
+private let deviceStatus: [(String, String)] = [("active", L("正常")), ("disabled", L("停用")), ("lost", L("丢失"))]
 private func kindLabel(_ k: String) -> String { deviceKinds.first { $0.0 == k }?.1 ?? k }
 private func statusLabel(_ k: String) -> String { deviceStatus.first { $0.0 == k }?.1 ?? k }
 
@@ -131,35 +131,35 @@ struct DevicesManageView: View {
     var body: some View {
         List {
             Section {
-                Picker("类型", selection: $kind) {
-                    Text("全部类型").tag("")
+                Picker(L("类型"), selection: $kind) {
+                    Text(L("全部类型")).tag("")
                     ForEach(deviceKinds.indices, id: \.self) { i in Text(deviceKinds[i].1).tag(deviceKinds[i].0) }
                 }
             }
-            if filtered.isEmpty { Text("没有设备").foregroundColor(.secondary) }
+            if filtered.isEmpty { Text(L("没有设备")).foregroundColor(.secondary) }
             ForEach(filtered.indices, id: \.self) { i in
                 let d = filtered[i]
                 Button { editing = d } label: {
                     VStack(alignment: .leading, spacing: 3) {
                         HStack {
-                            Text(str(d, "name").isEmpty ? "(未命名)" : str(d, "name")).font(.subheadline).bold().foregroundColor(.primary)
+                            Text(str(d, "name").isEmpty ? L("(未命名)") : str(d, "name")).font(.subheadline).bold().foregroundColor(.primary)
                             Text(kindLabel(str(d, "kind"))).font(.caption2).foregroundColor(.secondary)
                             Spacer()
                             let st = str(d, "status")
                             Text(statusLabel(st)).font(.caption).foregroundColor(st == "active" ? .green : (st == "lost" ? .red : .secondary))
                         }
-                        let meta = [str(d, "serial").isEmpty ? "" : "SN " + str(d, "serial"), str(d, "subject_name"), str(d, "door_name").isEmpty ? "" : "门 " + str(d, "door_name")].filter { !$0.isEmpty }.joined(separator: " · ")
+                        let meta = [str(d, "serial").isEmpty ? "" : "SN " + str(d, "serial"), str(d, "subject_name"), str(d, "door_name").isEmpty ? "" : L("门 ") + str(d, "door_name")].filter { !$0.isEmpty }.joined(separator: " · ")
                         if !meta.isEmpty { Text(meta).font(.caption).foregroundColor(.secondary) }
-                        if !str(d, "last_seen").isEmpty { Text("心跳 " + str(d, "last_seen")).font(.caption2).foregroundColor(.secondary) }
+                        if !str(d, "last_seen").isEmpty { Text(L("心跳 ") + str(d, "last_seen")).font(.caption2).foregroundColor(.secondary) }
                     }
                 }
                 .swipeActions(edge: .trailing) {
-                    Button(role: .destructive) { remove(str(d, "id")) } label: { Text("删除") }
+                    Button(role: .destructive) { remove(str(d, "id")) } label: { Text(L("删除")) }
                 }
             }
         }
-        .navigationTitle("设备管理")
-        .searchable(text: $q, prompt: "名称 / 序列号")
+        .navigationTitle(L("设备管理"))
+        .searchable(text: $q, prompt: L("名称 / 序列号"))
         .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { creating = true } label: { Image(systemName: "plus") } } }
         .refreshable { await load() }
         .task { await load() }
@@ -168,8 +168,8 @@ struct DevicesManageView: View {
                 save(body, id: id)
             }
         }
-        .alert("提示", isPresented: Binding(get: { msg != nil }, set: { if !$0 { msg = nil } })) {
-            Button("好") { msg = nil }
+        .alert(L("提示"), isPresented: Binding(get: { msg != nil }, set: { if !$0 { msg = nil } })) {
+            Button(L("好")) { msg = nil }
         } message: { Text(msg ?? "") }
     }
 
@@ -218,23 +218,23 @@ private struct DeviceEditView: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("名称", text: $name)
-                Picker("类型", selection: $kind) { ForEach(deviceKinds.indices, id: \.self) { i in Text(deviceKinds[i].1).tag(deviceKinds[i].0) } }
-                TextField("序列号 / 标识", text: $serial)
-                Picker("状态", selection: $status) { ForEach(deviceStatus.indices, id: \.self) { i in Text(deviceStatus[i].1).tag(deviceStatus[i].0) } }
-                Picker("所属组织", selection: $subject) {
-                    if allowNoOrg { Text("（不归属组织）").tag("") }
+                TextField(L("名称"), text: $name)
+                Picker(L("类型"), selection: $kind) { ForEach(deviceKinds.indices, id: \.self) { i in Text(deviceKinds[i].1).tag(deviceKinds[i].0) } }
+                TextField(L("序列号 / 标识"), text: $serial)
+                Picker(L("状态"), selection: $status) { ForEach(deviceStatus.indices, id: \.self) { i in Text(deviceStatus[i].1).tag(deviceStatus[i].0) } }
+                Picker(L("所属组织"), selection: $subject) {
+                    if allowNoOrg { Text(L("（不归属组织）")).tag("") }
                     ForEach(orgs.indices, id: \.self) { i in Text(str(orgs[i], "name")).tag(str(orgs[i], "id")) }
                 }
-                TextField("标签（逗号分隔）", text: $tags)
-                TextField("备注", text: $note)
+                TextField(L("标签（逗号分隔）"), text: $tags)
+                TextField(L("备注"), text: $note)
             }
-            .navigationTitle(device == nil ? "登记设备" : "编辑设备")
+            .navigationTitle(device == nil ? L("登记设备") : L("编辑设备"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .navigationBarLeading) { Button(L("取消")) { dismiss() } }
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("保存") {
+                    Button(L("保存")) {
                         onSave(["name": name, "kind": kind, "serial": serial, "status": status, "subject_id": subject, "tags": tags, "note": note],
                                device.map { str($0, "id") })
                     }
@@ -270,8 +270,8 @@ struct AccessManageView: View {
     var body: some View {
         List {
             Picker("", selection: $tab) {
-                if canPass { Text("访客码").tag(0) }
-                if isAdmin { Text("门").tag(1); Text("通行记录").tag(2) }
+                if canPass { Text(L("访客码")).tag(0) }
+                if isAdmin { Text(L("门")).tag(1); Text(L("通行记录")).tag(2) }
             }
             .pickerStyle(.segmented)
             .listRowBackground(Color.clear)
@@ -280,7 +280,7 @@ struct AccessManageView: View {
             if tab == 1 && isAdmin { doorSection }
             if tab == 2 && isAdmin { logSection }
         }
-        .navigationTitle("门禁")
+        .navigationTitle(L("门禁"))
         .toolbar {
             if tab == 0 && canPass {
                 ToolbarItem(placement: .navigationBarTrailing) { Button { issuing = true } label: { Image(systemName: "plus") } }
@@ -295,13 +295,13 @@ struct AccessManageView: View {
         .sheet(isPresented: Binding(get: { qrPass != nil }, set: { if !$0 { qrPass = nil } })) {
             if let p = qrPass { PassQRView(pass: p, base: state.baseURL) }
         }
-        .alert("提示", isPresented: Binding(get: { msg != nil }, set: { if !$0 { msg = nil } })) {
-            Button("好") { msg = nil }
+        .alert(L("提示"), isPresented: Binding(get: { msg != nil }, set: { if !$0 { msg = nil } })) {
+            Button(L("好")) { msg = nil }
         } message: { Text(msg ?? "") }
     }
 
     @ViewBuilder private var passSection: some View {
-        if passes.isEmpty { Text("还没有签发过访客码，点右上角 + 签发").foregroundColor(.secondary) }
+        if passes.isEmpty { Text(L("还没有签发过访客码，点右上角 + 签发")).foregroundColor(.secondary) }
         ForEach(passes.indices, id: \.self) { i in
             let p = passes[i]
             let active = str(p, "status") == "active"
@@ -310,17 +310,17 @@ struct AccessManageView: View {
                     HStack {
                         Text(str(p, "visitor_name")).font(.subheadline).bold().foregroundColor(.primary)
                         Spacer()
-                        Text(active ? "有效" : "已撤销").font(.caption).foregroundColor(active ? .green : .secondary)
+                        Text(active ? L("有效") : L("已撤销")).font(.caption).foregroundColor(active ? .green : .secondary)
                     }
                     let doorNames = ((p["door_names"] as? [String]) ?? []).joined(separator: "、")
-                    Text("门：" + (doorNames.isEmpty ? "—" : doorNames)).font(.caption).foregroundColor(.secondary)
+                    Text(L("门：") + (doorNames.isEmpty ? "—" : doorNames)).font(.caption).foregroundColor(.secondary)
                     let win = [str(p, "valid_from"), str(p, "valid_to")].filter { !$0.isEmpty }.joined(separator: " ~ ")
-                    Text((win.isEmpty ? "不限时间" : win) + (str(p, "escort_name").isEmpty ? "" : " · 陪同 " + str(p, "escort_name")))
+                    Text((win.isEmpty ? L("不限时间") : win) + (str(p, "escort_name").isEmpty ? "" : L(" · 陪同 ") + str(p, "escort_name")))
                         .font(.caption2).foregroundColor(.secondary)
                 }
             }
             .swipeActions(edge: .trailing) {
-                if active { Button(role: .destructive) { revoke(str(p, "id")) } label: { Text("撤销") } }
+                if active { Button(role: .destructive) { revoke(str(p, "id")) } label: { Text(L("撤销")) } }
             }
         }
     }
@@ -331,16 +331,16 @@ struct AccessManageView: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
                     Text(str(d, "name")).font(.subheadline).bold()
-                    if str(d, "code_mode") == "sub_only" { Text("仅子码").font(.caption2).foregroundColor(.orange) }
-                    if (d["escort_required"] as? Int) == 1 { Text("需陪同").font(.caption2).foregroundColor(.orange) }
+                    if str(d, "code_mode") == "sub_only" { Text(L("仅子码")).font(.caption2).foregroundColor(.orange) }
+                    if (d["escort_required"] as? Int) == 1 { Text(L("需陪同")).font(.caption2).foregroundColor(.orange) }
                     Spacer()
-                    Text(str(d, "status") == "enabled" ? "启用" : "停用").font(.caption).foregroundColor(str(d, "status") == "enabled" ? .green : .secondary)
+                    Text(str(d, "status") == "enabled" ? L("启用") : L("停用")).font(.caption).foregroundColor(str(d, "status") == "enabled" ? .green : .secondary)
                 }
-                let meta = [str(d, "location"), str(d, "subject_name"), "规则 \(str(d, "rule_count"))"].filter { !$0.isEmpty }.joined(separator: " · ")
+                let meta = [str(d, "location"), str(d, "subject_name"), L("规则 \(str(d, "rule_count"))")].filter { !$0.isEmpty }.joined(separator: " · ")
                 Text(meta).font(.caption).foregroundColor(.secondary)
             }
         }
-        Text("门的授权规则、子码与禁入时段请在网页管理端「门禁管理」里配置。").font(.caption2).foregroundColor(.secondary)
+        Text(L("门的授权规则、子码与禁入时段请在网页管理端「门禁管理」里配置。")).font(.caption2).foregroundColor(.secondary)
     }
 
     @ViewBuilder private var logSection: some View {
@@ -350,7 +350,7 @@ struct AccessManageView: View {
             HStack(alignment: .top) {
                 Image(systemName: ok ? "checkmark.circle.fill" : "xmark.octagon.fill").foregroundColor(ok ? .green : .red)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text((str(l, "user_name").isEmpty ? "未知" : str(l, "user_name")) + " · " + str(l, "door_name")).font(.subheadline)
+                    Text((str(l, "user_name").isEmpty ? L("未知") : str(l, "user_name")) + " · " + str(l, "door_name")).font(.subheadline)
                     Text(str(l, "created_at") + " · " + str(l, "method") + (ok ? "" : " · " + str(l, "reason"))).font(.caption2).foregroundColor(.secondary)
                 }
             }
@@ -407,12 +407,12 @@ private struct PassIssueView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("访客") {
-                    TextField("访客姓名", text: $name)
-                    TextField("访客手机（可选）", text: $phone).keyboardType(.phonePad)
+                Section(L("访客")) {
+                    TextField(L("访客姓名"), text: $name)
+                    TextField(L("访客手机（可选）"), text: $phone).keyboardType(.phonePad)
                 }
-                Section("可通行的门") {
-                    if doors.isEmpty { Text("没有可选的门").foregroundColor(.secondary) }
+                Section(L("可通行的门")) {
+                    if doors.isEmpty { Text(L("没有可选的门")).foregroundColor(.secondary) }
                     ForEach(doors.indices, id: \.self) { i in
                         let id = str(doors[i], "id")
                         Button {
@@ -426,19 +426,19 @@ private struct PassIssueView: View {
                         }
                     }
                 }
-                Section("限制") {
-                    Toggle("设置失效时间", isOn: $limitTime)
-                    if limitTime { DatePicker("失效时间", selection: $until, in: Date()...) }
-                    Stepper("使用次数：\(uses == 0 ? "不限" : String(uses))", value: $uses, in: 0...100)
-                    TextField("陪同人（可选：邮箱 / 手机 / UID）", text: $escort)
+                Section(L("限制")) {
+                    Toggle(L("设置失效时间"), isOn: $limitTime)
+                    if limitTime { DatePicker(L("失效时间"), selection: $until, in: Date()...) }
+                    Stepper(L("使用次数：\(uses == 0 ? "不限" : String(uses))"), value: $uses, in: 0...100)
+                    TextField(L("陪同人（可选：邮箱 / 手机 / UID）"), text: $escort)
                 }
             }
-            .navigationTitle("签发访客码")
+            .navigationTitle(L("签发访客码"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .navigationBarLeading) { Button(L("取消")) { dismiss() } }
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("签发") {
+                    Button(L("签发")) {
                         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd'T'HH:mm"
                         var body: [String: Any] = ["visitor_name": name, "visitor_phone": phone, "door_ids": Array(picked), "max_uses": uses, "escort": escort]
                         if limitTime { body["valid_to"] = f.string(from: until) }
@@ -468,16 +468,16 @@ private struct PassQRView: View {
                 Text(str(pass, "visitor_name")).font(.headline)
                 Text(code).font(.system(.caption, design: .monospaced)).foregroundColor(.secondary)
                 if let u = URL(string: link) {
-                    ShareLink(item: u) { Label("分享访客链接", systemImage: "square.and.arrow.up") }
+                    ShareLink(item: u) { Label(L("分享访客链接"), systemImage: "square.and.arrow.up") }
                         .buttonStyle(.borderedProminent)
                 }
-                Text("访客打开链接即可出示通行码，也能按门出示子码。").font(.caption).foregroundColor(.secondary)
+                Text(L("访客打开链接即可出示通行码，也能按门出示子码。")).font(.caption).foregroundColor(.secondary)
                 Spacer()
             }
             .padding()
-            .navigationTitle("访客码")
+            .navigationTitle(L("访客码"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("完成") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button(L("完成")) { dismiss() } } }
         }
     }
 }

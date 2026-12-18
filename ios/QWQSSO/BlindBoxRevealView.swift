@@ -43,12 +43,12 @@ struct BlindBoxRevealView: View {
 
             if !opened {
                 Button(action: open) {
-                    Text("开启").frame(maxWidth: .infinity).padding(.vertical, 14)
+                    Text(L("开启")).frame(maxWidth: .infinity).padding(.vertical, 14)
                         .background(Color.accentColor).foregroundColor(.white).cornerRadius(12)
                 }
             } else {
                 Button(action: { dismiss() }) {
-                    Text("收下").frame(maxWidth: .infinity).padding(.vertical, 14)
+                    Text(L("收下")).frame(maxWidth: .infinity).padding(.vertical, 14)
                         .background(Color.accentColor).foregroundColor(.white).cornerRadius(12)
                 }
             }

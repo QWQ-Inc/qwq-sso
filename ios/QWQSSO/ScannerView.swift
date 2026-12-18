@@ -13,8 +13,8 @@ struct ScannerView: View {
             if denied {
                 VStack(spacing: 12) {
                     Image(systemName: "camera.fill").font(.largeTitle).foregroundColor(.secondary)
-                    Text("未授权相机权限").foregroundColor(.secondary)
-                    Text("请到系统设置里为本 App 开启相机").font(.footnote).foregroundColor(.secondary)
+                    Text(L("未授权相机权限")).foregroundColor(.secondary)
+                    Text(L("请到系统设置里为本 App 开启相机")).font(.footnote).foregroundColor(.secondary)
                 }
             } else {
                 ScannerRepresentable(onResult: { value in
@@ -25,14 +25,14 @@ struct ScannerView: View {
 
                 VStack {
                     Spacer()
-                    Text("将二维码放入框内").foregroundColor(.white)
+                    Text(L("将二维码放入框内")).foregroundColor(.white)
                         .padding(.horizontal, 14).padding(.vertical, 8)
                         .background(Color.black.opacity(0.5)).cornerRadius(8)
                         .padding(.bottom, 60)
                 }
             }
         }
-        .navigationTitle("扫码")
+        .navigationTitle(L("扫码"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }

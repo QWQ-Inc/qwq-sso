@@ -12,7 +12,7 @@ struct MemoTabView: View {
         NavigationStack {
             List {
                 if memos.isEmpty && !loading {
-                    Text("还没有备忘录，点右上角「+」新建").foregroundColor(.secondary)
+                    Text(L("还没有备忘录，点右上角「+」新建")).foregroundColor(.secondary)
                 }
                 ForEach(memos.indices, id: \.self) { i in
                     let m = memos[i]
@@ -39,7 +39,7 @@ struct MemoTabView: View {
                     idx.map { (memos[$0]["id"] as? String) ?? "" }.filter { !$0.isEmpty }.forEach(delete)
                 }
             }
-            .navigationTitle("备忘录")
+            .navigationTitle(L("备忘录"))
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button { creatingNew = true } label: { Image(systemName: "plus") }
@@ -58,7 +58,7 @@ struct MemoTabView: View {
 
     private func titleOf(_ m: [String: Any]) -> String {
         let t = (m["title"] as? String) ?? ""
-        return t.isEmpty ? "(无标题)" : t
+        return t.isEmpty ? L("(无标题)") : t
     }
     private func tagsOf(_ m: [String: Any]) -> [String] {
         if let a = m["tags"] as? [String] { return a }

@@ -12,7 +12,7 @@ final class APIClient {
     init(base: String) { self.base = base }
 
     private func makeURL(_ path: String) throws -> URL {
-        guard let u = URL(string: base + path) else { throw APIError(message: "网址无效") }
+        guard let u = URL(string: base + path) else { throw APIError(message: L("网址无效")) }
         return u
     }
 
@@ -38,7 +38,7 @@ final class APIClient {
         let (data, resp) = try await URLSession.shared.data(for: req)
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
         if let http = resp as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-            let msg = (json["error"] as? String) ?? "请求失败（HTTP \(http.statusCode)）"
+            let msg = (json["error"] as? String) ?? L("请求失败（HTTP \(http.statusCode)）")
             throw APIError(message: msg)
         }
         return json
@@ -196,7 +196,7 @@ final class APIClient {
         var req = URLRequest(url: try makeURL(path))
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         let (data, resp) = try await URLSession.shared.data(for: req)
-        if let http = resp as? HTTPURLResponse, !(200...299).contains(http.statusCode) { throw APIError(message: "请求失败(\(http.statusCode))") }
+        if let http = resp as? HTTPURLResponse, !(200...299).contains(http.statusCode) { throw APIError(message: L("请求失败(\(http.statusCode))")) }
         return data
     }
     /// 附件原始字节（需 Bearer，用于图片/PDF 展示）
@@ -214,7 +214,7 @@ final class APIClient {
         let (d, resp) = try await URLSession.shared.data(for: req)
         if let http = resp as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
             let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any]
-            throw APIError(message: (j?["error"] as? String) ?? "上传失败")
+            throw APIError(message: (j?["error"] as? String) ?? L("上传失败"))
         }
     }
     func memoAddLink(memoId: String, url: String, label: String, token: String) async throws {
@@ -441,7 +441,7 @@ final class APIClient {
         let (d, resp) = try await URLSession.shared.data(for: req)
         let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] ?? [:]
         if let http = resp as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-            throw APIError(message: (j["error"] as? String) ?? "发送失败")
+            throw APIError(message: (j["error"] as? String) ?? L("发送失败"))
         }
         return j
     }

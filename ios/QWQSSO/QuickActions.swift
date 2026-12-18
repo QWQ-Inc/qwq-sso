@@ -45,7 +45,7 @@ struct QuickAccessSheet: View {
         NavigationStack {
             AccessView()
                 .toolbar {
-                    ToolbarItem(placement: .navigationBarTrailing) { Button("完成") { dismiss() } }
+                    ToolbarItem(placement: .navigationBarTrailing) { Button(L("完成")) { dismiss() } }
                 }
         }
     }

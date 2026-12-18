@@ -21,7 +21,7 @@ struct AccessView: View {
             VStack(spacing: 18) {
                 // 开门码卡
                 VStack(spacing: 12) {
-                    Text(subDoorId == nil ? "主码 · 所有可通行的门" : "「\(subDoorName)」子码").font(.footnote).foregroundColor(.secondary)
+                    Text(subDoorId == nil ? L("主码 · 所有可通行的门") : L("「\(subDoorName)」子码")).font(.footnote).foregroundColor(.secondary)
                     ZStack {
                         RoundedRectangle(cornerRadius: 16).fill(Color.white)
                             .frame(width: 280, height: 280)
@@ -32,56 +32,56 @@ struct AccessView: View {
                         } else if loading {
                             ProgressView()
                         } else {
-                            Text("点下方按钮出示").font(.footnote).foregroundColor(.secondary)
+                            Text(L("点下方按钮出示")).font(.footnote).foregroundColor(.secondary)
                         }
                     }
                     if qrImage != nil {
-                        Text("对准门口扫码机 · \(left) 秒后自动刷新")
+                        Text(L("对准门口扫码机 · \(left) 秒后自动刷新"))
                             .font(.caption).foregroundColor(.secondary)
                     }
                     Button(action: { subDoorId = nil; Task { await refresh() } }) {
                         HStack {
                             if loading { ProgressView().tint(.white) }
                             Image(systemName: "qrcode")
-                            Text(qrImage == nil ? "出示开门码" : (subDoorId == nil ? "刷新" : "切回主码"))
+                            Text(qrImage == nil ? L("出示开门码") : (subDoorId == nil ? L("刷新") : L("切回主码")))
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 13)
                         .background(Color.accentColor).foregroundColor(.white).cornerRadius(10)
                     }
                     .disabled(loading)
                     if let err = err { Text(err).font(.caption).foregroundColor(.red) }
-                    Text("开门码一次性、到期自动刷新，截图无法复用。点下方某扇门可出示该门的专属子码。").font(.caption2).foregroundColor(.secondary)
+                    Text(L("开门码一次性、到期自动刷新，截图无法复用。点下方某扇门可出示该门的专属子码。")).font(.caption2).foregroundColor(.secondary)
                 }
                 .frame(maxWidth: .infinity).padding(18)
                 .background(Color(.secondarySystemBackground)).cornerRadius(14)
 
                 // 我能开的门
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("我能通行的门").font(.footnote).foregroundColor(.secondary)
+                    Text(L("我能通行的门")).font(.footnote).foregroundColor(.secondary)
                     if doors.isEmpty {
-                        Text("暂无你有权限通行的门，如需开通请联系管理员。")
+                        Text(L("暂无你有权限通行的门，如需开通请联系管理员。"))
                             .font(.caption).foregroundColor(.secondary)
                     } else {
                         ForEach(doors.indices, id: \.self) { i in
                             let d = doors[i]
                             let did = (d["id"] as? String) ?? ""
                             Button {
-                                subDoorId = did; subDoorName = (d["name"] as? String) ?? "门"
+                                subDoorId = did; subDoorName = (d["name"] as? String) ?? L("门")
                                 Task { await refresh() }
                             } label: {
                             HStack {
                                 Image(systemName: "door.left.hand.closed").foregroundColor(.accentColor)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text((d["name"] as? String) ?? "门").font(.subheadline)
+                                    Text((d["name"] as? String) ?? L("门")).font(.subheadline)
                                     if let loc = d["location"] as? String, !loc.isEmpty {
                                         Text(loc).font(.caption).foregroundColor(.secondary)
                                     }
                                     if (d["code_mode"] as? String) == "sub_only" {
-                                        Text("仅子码").font(.caption2).foregroundColor(.orange)
+                                        Text(L("仅子码")).font(.caption2).foregroundColor(.orange)
                                     }
                                 }
                                 Spacer()
-                                Text(subDoorId == did ? "出示中" : "子码").font(.caption).foregroundColor(.accentColor)
+                                Text(subDoorId == did ? L("出示中") : L("子码")).font(.caption).foregroundColor(.accentColor)
                             }
                             .padding(12)
                             .background(Color(.secondarySystemBackground)).cornerRadius(10)
@@ -93,7 +93,7 @@ struct AccessView: View {
             }
             .padding(20)
         }
-        .navigationTitle("门禁")
+        .navigationTitle(L("门禁"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await refresh(); await loadDoors() }
         .onReceive(timer) { _ in

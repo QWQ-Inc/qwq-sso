@@ -20,11 +20,13 @@ struct LoginMethod: Identifiable {
         return p
     }
 
-    static let names: [String: String] = [
-        "wechat": "微信", "wecom": "企业微信", "feishu": "飞书", "dingtalk": "钉钉",
-        "douyin": "抖音", "kuaishou": "快手", "xiaohongshu": "小红书", "bilibili": "哔哩哔哩",
+    // 计算属性（非 static let）：static let 只初始化一次会把 L() 冻结在首次访问时的语言；
+    // 用 var{...} 每次读都重算，语言切换后平台名随之更新。
+    static var names: [String: String] { [
+        "wechat": L("微信"), "wecom": L("企业微信"), "feishu": L("飞书"), "dingtalk": L("钉钉"),
+        "douyin": L("抖音"), "kuaishou": L("快手"), "xiaohongshu": L("小红书"), "bilibili": L("哔哩哔哩"),
         "qq": "QQ", "google": "Google", "apple": "Apple", "github": "GitHub", "microsoft": "Microsoft"
-    ]
+    ] }
 
     static func from(_ dict: [String: Any]) -> LoginMethod? {
         guard let platform = dict["platform"] as? String else { return nil }

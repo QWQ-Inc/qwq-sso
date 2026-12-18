@@ -14,16 +14,16 @@ struct LoginLogsView: View {
     var body: some View {
         List {
             if logs.isEmpty && !loading {
-                Text("暂无登录记录").foregroundColor(.secondary)
+                Text(L("暂无登录记录")).foregroundColor(.secondary)
             }
             ForEach(logs.indices, id: \.self) { i in
                 let l = logs[i]
                 let ok = (l["status"] as? String) == "success"
                 VStack(alignment: .leading, spacing: 3) {
                     HStack {
-                        Text((l["method"] as? String) ?? "登录").font(.subheadline)
+                        Text((l["method"] as? String) ?? L("登录")).font(.subheadline)
                         Spacer()
-                        Text(ok ? "成功" : "失败").font(.caption)
+                        Text(ok ? L("成功") : L("失败")).font(.caption)
                             .foregroundColor(ok ? .green : .red)
                     }
                     Text(fmt(l["created_at"] as? String)).font(.caption).foregroundColor(.secondary)
@@ -37,7 +37,7 @@ struct LoginLogsView: View {
                 }
             }
         }
-        .navigationTitle("登录日志")
+        .navigationTitle(L("登录日志"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if canExport {
@@ -49,7 +49,7 @@ struct LoginLogsView: View {
             }
         }
         .overlay(alignment: .bottom) {
-            if !logs.isEmpty { Text("近 \(windowDays) 天，共 \(logs.count) 条").font(.caption2).foregroundColor(.secondary).padding(6) }
+            if !logs.isEmpty { Text(L("近 \(windowDays) 天，共 \(logs.count) 条")).font(.caption2).foregroundColor(.secondary).padding(6) }
         }
         .refreshable { await load() }
         .task { await load() }
