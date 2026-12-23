@@ -6,7 +6,7 @@
 
 ## 项目是什么
 
-**QWQ SSO** — 统一登录系统，当前版本 **v3.5.152**。
+**QWQ SSO** — 统一登录系统，当前版本 **v3.5.153**。
 
 - 部署地址：`https://qwqsso.zeabur.app`（Zeabur 托管）
 - GitHub：`https://github.com/QWQ-Inc/qwq-sso`（远端仓库已从 `uesrbai/qwq-sso` 迁移至此，v3.4.21.1）
@@ -446,6 +446,17 @@ v3.3.0 之前**只有前者**，所以"第三方登录"实际上是"第三方读
 - ⚠️ **云端会话推不了 tag**（git 代理对 `refs/tags/*` 返回 403，只能推分支）。GITHUB_TOKEN 也不能给「workflow 文件与 main 不同」的提交建引用（没有 workflows 权限）。办法：发版提交推到 main 后，手动运行 **Actions → Backfill tags**（`.github/workflows/backfill-tags.yml`，workflow_dispatch，可用 GitHub MCP `actions_run_trigger` 触发）——按提交标题 `vX.Y.Z:` 找缺 tag 的版本：最新版打在 main HEAD；旧版本打在「该版本代码 + 当前 `.github/workflows`」的快照提交上（代码与原提交完全一致），并按 CHANGELOG 建 Release。v3.5.24~v3.5.37 就是这样补上的。所以发版提交标题必须保持 `vX.Y.Z: 描述` 格式。
 
 ---
+
+## v3.5.153
+
+**UI 细化 第二批:系统配置页值输入框在常见笔记本宽度被截断(79px)→ 修复（用户:系统过一遍管理端密集页/弹窗,你看着来 = B）**
+
+纯前端(dashboard.html,仅 `.env-row` 一行 CSS)。系统过了一遍管理端主要密集页与弹窗(新建用户 / 系统配置 / 组织管理 / 应用管理 / 编辑应用),逐屏浏览器实测,大多已干净(前面 v3.5.109~146 打磨过)。找到并修掉一个真 bug:
+
+- 🐛 **系统配置页 `.env-row` 用固定列宽 `260px 1fr 110px 36px`**,在 innerWidth=1024(常见笔记本 / 侧栏占 200px 后右栏仅 512px)下,值列(1fr)只剩 ~104px、**输入框被挤到 79px,`https://msg…`/`qwq_live…` 等值全截断看不全**(JS 实测确认)。
+- 修:改成 `minmax(150px,220px) minmax(0,1fr) 96px 36px`——键列弹性(150~220)、**值列优先吃剩余空间**、状态列收到 96px、眼睛 36px。1024px 下输入框 79→133px,所有配置值完整显示(实测 + 截图确认)。宽屏下值列更宽。
+- ⚠️ 其余复核结论(均实测):新建用户弹窗(两列栅格 + 必填星号 + 统一 chevron)、组织管理(两区块 + 统计 chip + 操作行 + 凭证子区)、应用管理列表、编辑应用弹窗(接入凭据区 + 复制按钮 + 端点,高但遮罩顶对齐可滚,v3.4.20.2 已修)——都干净,无需改。编辑弹窗截图"发虚"是无头测试浏览器不合成入场动画(`modalPop`)的假象,计算值 opacity:1/z:100/实底白,非真 bug。
+- ⚠️ 基础层已较完善,"细化"继续做收益递减;后续若还要动,建议用户点具体糙屏。第三块为动画。见 [[ui-design-preference]]。
 
 ## v3.5.152
 
