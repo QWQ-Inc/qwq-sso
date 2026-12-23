@@ -2825,11 +2825,18 @@ async function loadMe() {
           <div class="card" style="margin-bottom:14px;">
             <div class="card-header"><h3>签到配置</h3></div>
             <div class="card-body">
-              <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
+              <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px;">
                 <label style="font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;">
                   <input type="checkbox" id="cfg-checkin-enabled" style="width:16px;height:16px;accent-color:var(--ac);cursor:pointer;"/>
                   开放签到功能
                 </label>
+              </div>
+              <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
+                <label style="font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;white-space:nowrap;flex-shrink:0;">
+                  <input type="checkbox" id="cfg-checkin-auto" style="width:16px;height:16px;accent-color:var(--ac);cursor:pointer;"/>
+                  自动签到
+                </label>
+                <span style="font-size:11px;color:var(--txd);">用户当天登录系统 / 经 SSO 使用应用，即自动视为签到（按下方周期，每周期一次）。默认开启；关闭后仅手动点「立即签到」。</span>
               </div>
               <div class="form-row" style="max-width:280px;margin-bottom:14px;">
                 <label>签到周期</label>
@@ -14625,6 +14632,7 @@ async function loadAdmShopConfig() {
   const c = data.config;
   const el = id => document.getElementById(id);
   if (el('cfg-checkin-enabled')) el('cfg-checkin-enabled').checked = c.checkin_enabled !== '0';
+  if (el('cfg-checkin-auto'))    el('cfg-checkin-auto').checked    = c.checkin_auto    !== '0';
   if (el('cfg-checkin-period'))  el('cfg-checkin-period').value    = c.checkin_period  || 'day';
   if (el('cfg-checkin-min'))     el('cfg-checkin-min').value       = c.checkin_min     || '1';
   if (el('cfg-checkin-max'))     el('cfg-checkin-max').value       = c.checkin_max     || '10';
@@ -14711,6 +14719,7 @@ async function saveShopConfig() {
   };
   const body = {
     checkin_enabled:     el('cfg-checkin-enabled')?.checked,
+    checkin_auto:        el('cfg-checkin-auto')?.checked,
     checkin_period:      el('cfg-checkin-period')?.value,
     checkin_min:         el('cfg-checkin-min')?.value,
     checkin_max:         el('cfg-checkin-max')?.value,

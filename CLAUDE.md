@@ -6,7 +6,7 @@
 
 ## 项目是什么
 
-**QWQ SSO** — 统一登录系统，当前版本 **v3.5.154**。
+**QWQ SSO** — 统一登录系统，当前版本 **v3.5.155**。
 
 - 部署地址：`https://qwqsso.zeabur.app`（Zeabur 托管）
 - GitHub：`https://github.com/QWQ-Inc/qwq-sso`（远端仓库已从 `uesrbai/qwq-sso` 迁移至此，v3.4.21.1）
@@ -446,6 +446,19 @@ v3.3.0 之前**只有前者**，所以"第三方登录"实际上是"第三方读
 - ⚠️ **云端会话推不了 tag**（git 代理对 `refs/tags/*` 返回 403，只能推分支）。GITHUB_TOKEN 也不能给「workflow 文件与 main 不同」的提交建引用（没有 workflows 权限）。办法：发版提交推到 main 后，手动运行 **Actions → Backfill tags**（`.github/workflows/backfill-tags.yml`，workflow_dispatch，可用 GitHub MCP `actions_run_trigger` 触发）——按提交标题 `vX.Y.Z:` 找缺 tag 的版本：最新版打在 main HEAD；旧版本打在「该版本代码 + 当前 `.github/workflows`」的快照提交上（代码与原提交完全一致），并按 CHANGELOG 建 Release。v3.5.24~v3.5.37 就是这样补上的。所以发版提交标题必须保持 `vX.Y.Z: 描述` 格式。
 
 ---
+
+## v3.5.155
+
+**自动签到:当天登录系统 / 经 SSO 使用应用(OA)即视为签到,按签到周期,默认开、可关（用户反馈）**
+
+用户:「某一天登录系统或使用 OA 了,则视为签到。随设置的签到周期为准,默认开启,可关闭。」
+
+- **开关放签到配置**(shop_config `checkin_auto`,默认 '1';缺键也视为开)——与「签到周期」同处,逻辑一致。管理端「商城管理 → 积分配置 → 签到配置」新增「自动签到」勾选 + 说明;`/admin/shop/config` 收 `checkin_auto`。**不是** env,也**没做**用户级关闭(是系统设置;若要用户自助关可后续加)。
+- **核心(api.js)**:`autoCheckinEnabled()` = `shopCfg('checkin_auto')!=='0'`;`maybeAutoCheckin(userId)`——静默、`try/catch` **永不阻断登录**:关了 / 签到功能整体关 / 公共账号 / 本周期已签 → 跳过,否则调既有 `performCheckin`(内部再判一次周期,双保险)。`router.maybeAutoCheckin` 导出供其它模块懒 require。
+- **钩子点(覆盖"登录系统"+"使用 OA")**:① `finishLogin` 非 2FA 全登录处(密码 / 验证码 / 注册 / 组织登录);② `/2fa/login-verify` 二段完成;③ `oauth.js loginSuccess` 第三方登录;④ `passkey.js` 登录;⑤ **`provider.js /oauth/consent` 签发授权码后**(用户每次经 SSO 进应用都命中 = "使用 OA")。③④⑤ 用 `require('./api').maybeAutoCheckin?.()` 懒 require(无循环依赖)。2FA 用户在 finishLogin 只发中间态、不触发,真正触发在 /2fa/login-verify,不重复。
+- 积分 / 连续签到天数与手动签到完全一致(复用 performCheckin);静默执行,下次进首页签到卡即显示"已签到"。
+- ⚠️ 测试:`scratchpad/auto-checkin-test.js`(node:sqlite 复刻 shop_config/users + performCheckin/maybeAutoCheckin)11 项全过(缺键默认开、登录触发发分一次、同周期重复登录不再发、显式关不触发、关自动后手动仍可、公共账号跳过、签到功能关时自动不触发、昨签今登跨周期再签、年周期今年已签不再)。server(api/oauth/passkey/provider)`node --check` + dashboard 内联 JS 4 块解析 0 错误。dev 浏览器实测:积分配置卡「自动签到」默认勾选、说明文案、加载/保存 wire 正确、label 不换行。
+- ⚠️ 真实登录 / OIDC HTTP 链路(express + better-sqlite3)本机未端到端跑;靠决策单测 + 钩子为既有全登录点的薄增量(复用 performCheckin,已测路径)覆盖。新 UI 文案英文暂回退简中(繁體逐字转),随 i18n 继续补。
 
 ## v3.5.154
 

@@ -173,6 +173,7 @@ router.post('/login-verify', async (req, res) => {
       method: 'Passkey', app_name: '本系统', ip: null, user_agent: req.headers['user-agent'] || null, status: 'success', fail_reason: null });
   } catch (_) {}
   const token = signToken({ uid: user.id, name: user.name, role: user.role, adminLevel: user.admin_level, lm: 'passkey' }, { expiresIn: appExpiresIn(req) });
+  try { require('./api').maybeAutoCheckin?.(user.id); } catch (_) {}   // v3.5.155 自动签到：Passkey 登录成功
   const { password_hash, twofa_secret, ...safe } = user;
   res.json({ success: true, token, user: safe });
 });

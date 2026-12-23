@@ -351,6 +351,7 @@ function finishLogin(res, user, req, method, extra = {}) {
     return res.json({ success: true, twofa_required: true, twofa_token, app_approval });
   }
   logLogin({ userId: user.id, userName: user.name, uidSeq: String(user.uid_seq), method, ip: req.ip, ua });
+  maybeAutoCheckin(user.id);   // v3.5.155 自动签到：登录系统即视为签到（静默、不阻断）
   // 插件钩子（v3.5.135）：登录成功副作用 + 改写 SSO 令牌负载
   try { require('./plugins').runAction('login.success', { user, method, ip: req.ip, req }); } catch (_) {}
   let _payload = { uid: user.id, name: user.name, role: user.role, adminLevel: user.admin_level, lm: methodCategory(method), ...(org ? { org, org_scoped: orgScoped } : {}) };
@@ -652,6 +653,7 @@ router.post('/2fa/login-verify', (req, res) => {
     return res.status(401).json({ error: recovery_code ? '恢复码无效或已使用' : '动态验证码 / 实时确认码不正确' });
   }
   logLogin({ userId: user.id, userName: user.name, uidSeq: String(user.uid_seq), method: (data.method || '账号密码') + (viaApproval ? '+App审批' : viaRecovery ? '+恢复码' : viaRealtime ? '+实时确认码' : '+2FA'), ip: req.ip, ua: req.headers['user-agent'] });
+  maybeAutoCheckin(user.id);   // v3.5.155 自动签到（2FA 二段完成即全登录）
   // org-scoped 登录（v3.5.20）：从中间态令牌把 org/org_scoped 带进正式 token
   const org = data.org || null, orgScoped = !!data.org_scoped;
   const token = signToken({ uid: user.id, name: user.name, role: user.role, adminLevel: user.admin_level, lm: methodCategory(data.method), ...(org ? { org, org_scoped: orgScoped } : {}) }, { expiresIn: appExpiresIn(req) });
@@ -7658,6 +7660,7 @@ try { db.exec('ALTER TABLE shop_goods ADD COLUMN category TEXT'); } catch(_) {}
 const defaultConfigs = {
   'checkin_points':      '10',
   'checkin_enabled':     '1',
+  'checkin_auto':        '1',
   'checkin_period':      'day',
   'checkin_min':         '1',
   'checkin_max':         '10',
@@ -8076,6 +8079,23 @@ router.post('/user/checkin/v2', requireAuth, noPublic, (req, res) => {
   res.json({ success: true, points: r.points, min: r.min, max: r.max, streak: r.streak, total: r.total });
 });
 
+// 自动签到（v3.5.155）：某天登录系统 / 经 SSO 使用应用（OA），即视为签到；按配置的签到周期，默认开、可在签到配置里关。
+// 静默执行、永不阻断登录；performCheckin 内部会再判一次周期（本周期已签则无副作用）。
+function autoCheckinEnabled() { return shopCfg('checkin_auto') !== '0'; }  // 缺失(null)视为开
+function maybeAutoCheckin(userId) {
+  try {
+    if (!userId || !autoCheckinEnabled()) return;
+    if (shopCfg('checkin_enabled') === '0') return;
+    const user = users.findById.get(userId);
+    if (!user || user.is_public) return;
+    const period = shopCfg('checkin_period') || 'day';
+    const last = user.last_checkin ? new Date(user.last_checkin) : null;
+    if (last && _checkinIsSamePeriod(last, new Date(), period)) return;  // 本周期已签，跳过
+    performCheckin(user);
+  } catch (_) { /* 自动签到失败绝不影响登录 */ }
+}
+router.maybeAutoCheckin = maybeAutoCheckin;
+
 // ── 管理端：商品管理 ──
 router.get('/admin/shop/goods', requireAdmin(3), (req, res) => {
   const goods = db.prepare('SELECT * FROM shop_goods ORDER BY sort_weight DESC, created_at ASC').all();
@@ -8180,6 +8200,7 @@ router.post('/admin/shop/config', requireAdmin(2), (req, res) => {
   if (leaderboard_on   !== undefined) updates['leaderboard_on']   = leaderboard_on ? '1' : '0';
   if (leaderboard_size !== undefined) updates['leaderboard_size'] = String(Math.min(100, Math.max(10, parseInt(leaderboard_size, 10) || 50)));
   if (checkin_enabled !== undefined) updates['checkin_enabled']  = checkin_enabled ? '1' : '0';
+  if (req.body.checkin_auto !== undefined) updates['checkin_auto'] = req.body.checkin_auto ? '1' : '0';
   if (checkin_period  !== undefined) updates['checkin_period']   = ['hour','day','week','month','quarter','year'].includes(checkin_period) ? checkin_period : 'day';
   if (checkin_min     !== undefined) updates['checkin_min']      = String(Math.max(1, parseInt(checkin_min)||1));
   if (checkin_max     !== undefined) updates['checkin_max']      = String(Math.max(parseInt(updates['checkin_min']||'1'), parseInt(checkin_max)||10));

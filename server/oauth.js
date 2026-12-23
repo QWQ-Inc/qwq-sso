@@ -339,6 +339,7 @@ function loginSuccess(res, user) {
     return res.redirect(`/login.html?${q}`);
   }
 
+  try { require('./api').maybeAutoCheckin?.(user.id); } catch (_) {}   // v3.5.155 自动签到：第三方登录成功
   // 插件钩子（v3.5.136）：第三方登录成功副作用 + 改写 SSO 令牌负载
   try { plugins.runAction('login.success', { user, method: '第三方 OAuth', ip: creq?.ip, req: creq }); } catch (_) {}
   let _payload = { uid: user.id, name: user.name, role: user.role, adminLevel: user.admin_level, lm: 'oauth' };

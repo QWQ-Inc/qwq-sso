@@ -375,6 +375,7 @@ router.post('/oauth/consent', requireAuth, (req, res) => {
 
   // 存证：用户对某应用的 OIDC 授权（外部系统审批 / 身份确认）
   audit('oidc.authorized', { subject: user.uid_seq, actor: `user:${user.id}`, detail: { app: app.name, client_id: app.client_id, scope: finalScope.join(' '), new_grant: isNew } });
+  try { require('./api').maybeAutoCheckin?.(user.id); } catch (_) {}   // v3.5.155 自动签到：经 SSO 使用应用（OA）即视为签到
 
   const u = new URL(redirect_uri);
   u.searchParams.set('code', code);
