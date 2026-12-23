@@ -4,6 +4,18 @@
 > 推送 tag 时 `.github/workflows/release.yml` 会自动在 GitHub 为该 tag 建 Release，
 > 并把这里对应版本的小节作为 Release 说明。详尽的架构/踩坑说明见 `CLAUDE.md`。
 
+## v3.5.154
+
+**动画 第一批:页面切换 / 侧栏分组展开的克制微交互 + prefers-reduced-motion 降级（用户:进动画吧；三块的第三块）**
+
+纯前端(dashboard.html,仅 `<style>` 内新增一段)。严格按"方正、快、不缩放不飘"的偏好做——不是花哨大动效,是让操作有即时反馈的细节。动画底子已有(toast fadeUp / 弹窗 modalPop / spinner / chevron 旋转);本批补两处最明显的空缺 + 无障碍:
+
+- **切页淡入**:`.page.active` 原来只是 `display:block`、切页是硬切。加 `@keyframes pageIn{opacity 0→1}` + `.page.active{animation:pageIn .15s ease-out}`(goto 每次移除再加 `active` → 动画重跑)。**只动 opacity、不加位移**——避免 transform 让用户管理页 `.detail-list` 的 `position:sticky` 临时失效,也更"方正"不飘。
+- **侧栏分组展开**:`.nav-group.open>.nav-group-body` 原来瞬间 `display:block`。加 `@keyframes navGroupIn{opacity 0→1 + translateY(-3px)→0}` .16s(容器内无 sticky,位移安全),展开有轻微淡入微升反馈。chevron 旋转本就有。
+- **无障碍**:`@media (prefers-reduced-motion: reduce)` 把全局 animation/transition 降到 .01ms——系统开"减少动态效果"时近乎瞬时。
+- ⚠️ 测试:dev 浏览器实测(静态服务 public/ + 演示超管)——首页 / 各页切换**实底渲染、不卡首帧**(`.page.active` animName=pageIn/.15s/静止 opacity=1)、分组展开 animName=navGroupIn/.16s、`.detail-list` 仍 `position:sticky top:0`(未被切页动画破坏)。
+- ⚠️ 刻意没做:`<details>`/env-section 折叠体的高度平滑展开(从 display:none 动画 height 需 max-height/JS、跨多组件易碎,chevron 旋转已给了反馈);签到成功数字缩放"弹"(与方正风冲突)。后续按需再加。见 [[ui-design-preference]]。
+
 ## v3.5.153
 
 **UI 细化 第二批:系统配置页值输入框在常见笔记本宽度被截断(79px)→ 修复（用户:系统过一遍管理端密集页/弹窗,你看着来 = B）**

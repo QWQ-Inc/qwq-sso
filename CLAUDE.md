@@ -6,7 +6,7 @@
 
 ## 项目是什么
 
-**QWQ SSO** — 统一登录系统，当前版本 **v3.5.153**。
+**QWQ SSO** — 统一登录系统，当前版本 **v3.5.154**。
 
 - 部署地址：`https://qwqsso.zeabur.app`（Zeabur 托管）
 - GitHub：`https://github.com/QWQ-Inc/qwq-sso`（远端仓库已从 `uesrbai/qwq-sso` 迁移至此，v3.4.21.1）
@@ -446,6 +446,18 @@ v3.3.0 之前**只有前者**，所以"第三方登录"实际上是"第三方读
 - ⚠️ **云端会话推不了 tag**（git 代理对 `refs/tags/*` 返回 403，只能推分支）。GITHUB_TOKEN 也不能给「workflow 文件与 main 不同」的提交建引用（没有 workflows 权限）。办法：发版提交推到 main 后，手动运行 **Actions → Backfill tags**（`.github/workflows/backfill-tags.yml`，workflow_dispatch，可用 GitHub MCP `actions_run_trigger` 触发）——按提交标题 `vX.Y.Z:` 找缺 tag 的版本：最新版打在 main HEAD；旧版本打在「该版本代码 + 当前 `.github/workflows`」的快照提交上（代码与原提交完全一致），并按 CHANGELOG 建 Release。v3.5.24~v3.5.37 就是这样补上的。所以发版提交标题必须保持 `vX.Y.Z: 描述` 格式。
 
 ---
+
+## v3.5.154
+
+**动画 第一批:页面切换 / 侧栏分组展开的克制微交互 + prefers-reduced-motion 降级（用户:进动画吧；三块的第三块）**
+
+纯前端(dashboard.html,仅 `<style>` 内新增一段)。严格按"方正、快、不缩放不飘"的偏好做——不是花哨大动效,是让操作有即时反馈的细节。动画底子已有(toast fadeUp / 弹窗 modalPop / spinner / chevron 旋转);本批补两处最明显的空缺 + 无障碍:
+
+- **切页淡入**:`.page.active` 原来只是 `display:block`、切页是硬切。加 `@keyframes pageIn{opacity 0→1}` + `.page.active{animation:pageIn .15s ease-out}`(goto 每次移除再加 `active` → 动画重跑)。**只动 opacity、不加位移**——避免 transform 让用户管理页 `.detail-list` 的 `position:sticky` 临时失效,也更"方正"不飘。
+- **侧栏分组展开**:`.nav-group.open>.nav-group-body` 原来瞬间 `display:block`。加 `@keyframes navGroupIn{opacity 0→1 + translateY(-3px)→0}` .16s(容器内无 sticky,位移安全),展开有轻微淡入微升反馈。chevron 旋转本就有。
+- **无障碍**:`@media (prefers-reduced-motion: reduce)` 把全局 animation/transition 降到 .01ms——系统开"减少动态效果"时近乎瞬时。
+- ⚠️ 测试:dev 浏览器实测(静态服务 public/ + 演示超管)——首页 / 各页切换**实底渲染、不卡首帧**(`.page.active` animName=pageIn/.15s/静止 opacity=1)、分组展开 animName=navGroupIn/.16s、`.detail-list` 仍 `position:sticky top:0`(未被切页动画破坏)。
+- ⚠️ 刻意没做:`<details>`/env-section 折叠体的高度平滑展开(从 display:none 动画 height 需 max-height/JS、跨多组件易碎,chevron 旋转已给了反馈);签到成功数字缩放"弹"(与方正风冲突)。后续按需再加。见 [[ui-design-preference]]。
 
 ## v3.5.153
 

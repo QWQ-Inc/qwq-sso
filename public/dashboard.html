@@ -558,6 +558,18 @@ select:focus{
 /* toast：圆角 + 阴影，更现代 */
 .toast{border-radius:var(--r-md);box-shadow:var(--sh-3);padding:11px 18px;}
 
+/* ══════════ v3.5.154 动画 第一批：页面切换 / 分组展开的克制微交互（方正风，快、不缩放不"飘"）══════════ */
+/* 切页：干脆淡入（只动 opacity，不加位移——避免 transform 让 detail-list 的 position:sticky 临时失效，也更"方正"不飘） */
+@keyframes pageIn{from{opacity:0}to{opacity:1}}
+.page.active{animation:pageIn .15s ease-out;}
+/* 侧栏分组展开：组内条目轻微淡入 + 微升（容器内无 sticky，位移安全） */
+@keyframes navGroupIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.nav-group.open>.nav-group-body{animation:navGroupIn .16s ease-out;}
+/* 无障碍：系统开启"减少动态效果"时，全局动画/过渡降到近乎瞬时 */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important;}
+}
+
 /* ══════════ 自定义复选框 / 单选框（替换系统默认样式；尊重各处内联尺寸） ══════════ */
 input[type=checkbox],input[type=radio]{
   -webkit-appearance:none;appearance:none;width:16px;height:16px;flex-shrink:0;
