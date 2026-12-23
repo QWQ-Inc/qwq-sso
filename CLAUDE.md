@@ -6,7 +6,7 @@
 
 ## 项目是什么
 
-**QWQ SSO** — 统一登录系统，当前版本 **v3.5.151**。
+**QWQ SSO** — 统一登录系统，当前版本 **v3.5.152**。
 
 - 部署地址：`https://qwqsso.zeabur.app`（Zeabur 托管）
 - GitHub：`https://github.com/QWQ-Inc/qwq-sso`（远端仓库已从 `uesrbai/qwq-sso` 迁移至此，v3.4.21.1）
@@ -446,6 +446,17 @@ v3.3.0 之前**只有前者**，所以"第三方登录"实际上是"第三方读
 - ⚠️ **云端会话推不了 tag**（git 代理对 `refs/tags/*` 返回 403，只能推分支）。GITHUB_TOKEN 也不能给「workflow 文件与 main 不同」的提交建引用（没有 workflows 权限）。办法：发版提交推到 main 后，手动运行 **Actions → Backfill tags**（`.github/workflows/backfill-tags.yml`，workflow_dispatch，可用 GitHub MCP `actions_run_trigger` 触发）——按提交标题 `vX.Y.Z:` 找缺 tag 的版本：最新版打在 main HEAD；旧版本打在「该版本代码 + 当前 `.github/workflows`」的快照提交上（代码与原提交完全一致），并按 CHANGELOG 建 Release。v3.5.24~v3.5.37 就是这样补上的。所以发版提交标题必须保持 `vX.Y.Z: 描述` 格式。
 
 ---
+
+## v3.5.152
+
+**UI 细化 第一批:首页签到周历条(修"今天已签=绿底绿字"contrast bug + 清爽绿光环 + 格子统一)（用户:三块逐版本做,你看着来）**
+
+纯前端(dashboard.html,仅 `.ck-day` 3 行 CSS)。配色(v3.5.151)定稿后进入"三块(配色/UI细化/动画)"的第二块。审查基础组件 CSS 后确认:基础层(卡片/按钮/输入/弹窗/表格/徽章/复选框/滚动条/聚焦环)已被 v3.5.109~124 一路 token 化 + 方正化,相当干净;真正糙的是**具体小部件**。本批修首页每人每天都看的签到周历条:
+
+- 🐛 **真 contrast bug**:`.ck-day.done`(绿底白字) 与 `.ck-day.today`(绿字) 同特异性(0,2,0),CSS 里 `.today` 在后 → 一个格子"今天且已签到"时拿到绿字、覆盖白字 = **绿底绿字几乎看不清**。加 `.ck-day.done.today{color:#fff;...}`(0,3,0 胜出)还原白字。
+- 今天格子加清爽绿光环 `box-shadow:0 0 0 2px var(--ac3)`(原来只换边框色,不够醒目);格子 22→24px、圆角用 `--r-sm` token、加 transition。
+- ⚠️ 测试:dev 浏览器实测(静态服务 public/ + 演示用户)——一二 已签(绿底白字)、三 今天带光环清楚标出、四五六日 待签、格子统一;zoom 核对光环与对齐。
+- ⚠️ 基础 UI 已较完善,后续"细化"要高价值需用户点具体糙屏(管理端弹窗/密集页),逐批定向做,避免无锚全站瞎扫导致"越改越怪"(见 [[ui-design-preference]] 的教训)。动画为第三块。
 
 ## v3.5.151
 
