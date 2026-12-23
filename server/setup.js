@@ -9,6 +9,7 @@ const fs       = require('fs');
 const { v4: uuidv4 } = require('uuid');
 const path     = require('path');
 const { db, nextUidSeq, users, env, isSetupDone, DATA_DIR, DB_FILE } = require('./db');
+const { signToken } = require('./auth');
 const backup   = require('./backup');
 
 const router = express.Router();
@@ -165,10 +166,11 @@ router.post('/complete', async (req, res) => {
 
   try {
     // ── 1. 创建超级管理员账号 ──
+    let adminUser;
     const existing = users.findByEmail.get(admin_email);
     if (!existing) {
       const hash = await bcrypt.hash(admin_password, 12);
-      users.create({
+      adminUser = users.create({
         name:          admin_name || admin_email.split('@')[0],
         email:         admin_email,
         password_hash: hash,
@@ -179,6 +181,9 @@ router.post('/complete', async (req, res) => {
     } else if (existing.role !== 'admin') {
       // 已有该邮箱的普通账号，升级为超管
       db.prepare("UPDATE users SET role='admin',admin_level=1,updated_at=datetime('now') WHERE id=?").run(existing.id);
+      adminUser = users.findByEmail.get(admin_email);
+    } else {
+      adminUser = existing;
     }
 
     // ── 2. 写入基础环境变量 ──
@@ -234,7 +239,10 @@ router.post('/complete', async (req, res) => {
     env.set.run('SETUP_AT', new Date().toISOString());
     env.set.run('SETUP_BY', admin_email);
 
-    res.json({ success: true, message: '安装完成，即将跳转登录页面' });
+    // 发一个超管登录 token，供安装向导「安全加固」步骤(开 2FA / 加 Passkey)复用既有用户端接口（v3.5.159）
+    let token = null;
+    try { if (adminUser) token = signToken({ uid: adminUser.id, name: adminUser.name, role: 'admin', adminLevel: 1 }); } catch (_) {}
+    res.json({ success: true, message: '安装完成', token });
 
   } catch (err) {
     console.error('[Setup Error]', err);

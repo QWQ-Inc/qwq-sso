@@ -4,6 +4,21 @@
 > 推送 tag 时 `.github/workflows/release.yml` 会自动在 GitHub 为该 tag 建 Release，
 > 并把这里对应版本的小节作为 Release 说明。详尽的架构/踩坑说明见 `CLAUDE.md`。
 
+## v3.5.159
+
+**站点配置补齐 第二步:安装时超管安全加固（开 2FA + 发恢复码 + 可选加 Passkey）（用户反馈）**
+
+承接 v3.5.158。用户要的「超管 2FA 恢复码」+「安装时给超管注册 Passkey」。做法:**不新造接口**,`/setup/complete` 建完超管后顺带发一个超管登录 token,安装向导在「完成」页上用它**复用既有用户端接口**完成加固,可整步跳过。
+
+- **后端(setup.js)**:`/setup/complete` 捕获创建 / 升级出来的超管行(`adminUser`),锁定安装后 `signToken({uid,name,role:'admin',adminLevel:1})`,响应多回 `token`。import `signToken`。
+- **前端(setup.html)**:完成步(step-5)在 🎉 完成卡之前插一张「🔐 安全加固(可选,强烈建议)」卡,submit 成功且拿到 token 就先显示它、暂隐完成卡;`finishToDone()` 切到完成卡。
+  - **两步验证**:`harden2faStart` → `/api/user/2fa/setup`(带 Bearer token)出 secret + otpauth,`QRMini.svg` 本地渲二维码 + 密钥;输动态码 `harden2faVerify` → `/api/user/2fa/enable` → 展示 **10 个一次性恢复码**(可复制)。
+  - **Passkey**:`hardenPasskeyAdd` → `/api/passkey/register-options` + `WebAuthnGlue.startRegistration` + `/api/passkey/register-verify`。浏览器不支持则换成提示文案。
+  - ⚠️ 明确写出 **Passkey 的 RP ID 必须与最终访问域名一致**:若在临时地址 / IP 上装,这步会失败(2FA 不受影响),可跳过、装完在控制台再加。
+  - 新增 `setupApi(method,path,body)`(自动带 `Authorization: Bearer <token>`);加载 `/qr-mini.js` + `/webauthn-glue.js`。
+- ⚠️ 测试:`node --check` setup.js + setup.html 内联 JS 0 错误。dev 浏览器 stub 三个接口实测:submit→token 存下、安全加固卡显示 / 完成卡暂隐;2FA 开启→secret 填入 + 二维码 SVG 渲染 + 10 个恢复码展示;`finishToDone` 切到完成卡;Passkey 按钮存在(支持时)。真实 2FA/Passkey/HTTP 链路本机未端到端(无 express),靠复用 v3.3.6/v3.3.8 已测的用户端接口 + 决策审查。
+- 至此 v3.5.157(数据存储防丢失+步骤重排+弹窗+动画)/v3.5.158(Passkey 全站开关)/v3.5.159(安装时超管加固)把用户反馈的安装向导 + 站点配置批基本做完;初始账号配额用户跳过、未做。
+
 ## v3.5.158
 
 **站点配置补齐 第一步:Passkey 全站开关(端到端,补在安装向导 + 管理端系统配置)（用户反馈）**

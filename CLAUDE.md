@@ -6,7 +6,7 @@
 
 ## 项目是什么
 
-**QWQ SSO** — 统一登录系统，当前版本 **v3.5.158**。
+**QWQ SSO** — 统一登录系统，当前版本 **v3.5.159**。
 
 - 部署地址：`https://qwqsso.zeabur.app`（Zeabur 托管）
 - GitHub：`https://github.com/QWQ-Inc/qwq-sso`（远端仓库已从 `uesrbai/qwq-sso` 迁移至此，v3.4.21.1）
@@ -446,6 +446,19 @@ v3.3.0 之前**只有前者**，所以"第三方登录"实际上是"第三方读
 - ⚠️ **云端会话推不了 tag**（git 代理对 `refs/tags/*` 返回 403，只能推分支）。GITHUB_TOKEN 也不能给「workflow 文件与 main 不同」的提交建引用（没有 workflows 权限）。办法：发版提交推到 main 后，手动运行 **Actions → Backfill tags**（`.github/workflows/backfill-tags.yml`，workflow_dispatch，可用 GitHub MCP `actions_run_trigger` 触发）——按提交标题 `vX.Y.Z:` 找缺 tag 的版本：最新版打在 main HEAD；旧版本打在「该版本代码 + 当前 `.github/workflows`」的快照提交上（代码与原提交完全一致），并按 CHANGELOG 建 Release。v3.5.24~v3.5.37 就是这样补上的。所以发版提交标题必须保持 `vX.Y.Z: 描述` 格式。
 
 ---
+
+## v3.5.159
+
+**站点配置补齐②:安装时超管安全加固（开 2FA + 发恢复码 + 可选加 Passkey）（用户反馈）**
+
+承接 v3.5.158。用户要「超管 2FA 恢复码」+「安装时给超管注册 Passkey」。**不新造接口**:`/setup/complete` 建完超管发一个超管登录 token,安装向导在完成页用它复用既有用户端接口加固,可整步跳过。
+
+- setup.js:`/complete` 捕获超管行 `adminUser`,锁定后 `signToken({uid,name,role:'admin',adminLevel:1})`,响应多回 `token`(import signToken)。
+- setup.html:完成步(step-5)在完成卡前插「🔐 安全加固(可选)」卡;submit 成功且有 token 就先显示它、暂隐完成卡,`finishToDone()` 切回。`setupApi()` 带 Bearer token;加载 qr-mini.js + webauthn-glue.js。
+  - 2FA:`/api/user/2fa/setup`→QRMini 渲码+密钥→`/api/user/2fa/enable`→展示 10 个恢复码(可复制)。
+  - Passkey:`/api/passkey/register-options`+`WebAuthnGlue.startRegistration`+`register-verify`;不支持则提示。⚠️ **RP ID 须与最终访问域名一致**——临时地址/IP 上装会失败(2FA 不受影响),可跳过装完再加。
+- ⚠️ 测试:node --check + setup.html 内联 JS 0 错误;dev 浏览器 stub 三接口实测(token 存下、加固卡显示、2FA secret+二维码+10 恢复码、finishToDone 切完成卡、Passkey 按钮)。真实 2FA/Passkey HTTP 链路本机未端到端,靠复用 v3.3.6/v3.3.8 已测接口覆盖。
+- v3.5.157/158/159 把安装向导+站点配置反馈批基本做完;初始账号配额用户跳过、未做。
 
 ## v3.5.158
 

@@ -570,7 +570,51 @@ html,body{overflow-x:hidden;}              /* 窄屏兜底，杜绝整页横向�
 
   <!-- ════ Step 5：完成 ════ -->
   <div id="step-5" style="display:none">
-    <div class="card">
+    <!-- 安全加固（可选，强烈建议）：用 /setup/complete 发回的超管 token 复用用户端 2FA / Passkey 接口 -->
+    <div class="card" id="harden-card" style="display:none;">
+      <div class="card-header">
+        <h2>🔐 安全加固（可选，强烈建议）</h2>
+        <p>给超级管理员账号加一层保护。现在设置最省事；也可跳过,登录后在控制台「账号设定」里再弄。</p>
+      </div>
+      <div class="card-body">
+        <!-- 两步验证 -->
+        <div class="section-title">两步验证（2FA）+ 恢复码</div>
+        <div class="hint" style="margin-bottom:10px;">用身份验证器 App（Google / 微软 Authenticator 等）扫码绑定,登录时除密码外再输一个 6 位动态码。开启后会给你 <strong>10 个一次性恢复码</strong>,丢了手机时用它登录——请务必保存。</div>
+        <div id="harden-2fa-idle">
+          <button class="btn primary" type="button" onclick="harden2faStart()">开启两步验证</button>
+          <span id="harden-2fa-done" style="display:none;color:var(--ok);font-size:13px;margin-left:10px;">✓ 已开启</span>
+        </div>
+        <div id="harden-2fa-setup" style="display:none;margin-top:12px;">
+          <div id="harden-2fa-qr" style="display:flex;justify-content:center;align-items:center;min-height:170px;margin-bottom:10px;"></div>
+          <div style="font-size:11px;color:var(--txd);margin-bottom:4px;">密钥（手动录入用）</div>
+          <div style="display:flex;gap:6px;margin-bottom:12px;">
+            <input id="harden-2fa-secret" readonly style="flex:1;font-family:monospace;font-size:13px;letter-spacing:1px;padding:7px 9px;border:1px solid var(--bd);border-radius:4px;background:var(--sf2);"/>
+          </div>
+          <label style="font-size:12px;color:var(--txm);">输入 App 里的 6 位动态码</label>
+          <input id="harden-2fa-code" inputmode="numeric" maxlength="6" placeholder="6 位动态码" style="width:100%;box-sizing:border-box;margin-top:4px;text-align:center;font-size:17px;letter-spacing:6px;font-family:monospace;padding:9px;border:1px solid var(--bd);border-radius:4px;"/>
+          <div id="harden-2fa-err" style="color:var(--err);font-size:12px;min-height:16px;margin-top:6px;"></div>
+          <div style="display:flex;gap:8px;margin-top:4px;">
+            <button class="btn" type="button" onclick="harden2faCancel()">取消</button>
+            <button class="btn primary" type="button" onclick="harden2faVerify()">验证并开启</button>
+          </div>
+        </div>
+        <div id="harden-2fa-codes" style="display:none;margin-top:12px;"></div>
+
+        <!-- Passkey -->
+        <div class="section-title" style="margin-top:22px;">Passkey（指纹 / 面容 / 安全密钥）</div>
+        <div class="hint" style="margin-bottom:10px;">给超管添加一个 Passkey,之后可无密码登录、天然防钓鱼。<br>⚠️ 浏览器要求 Passkey 绑定到<strong>你最终访问系统的域名</strong>。请确认你现在正是用最终的 HTTPS 域名打开本页——否则添加会失败（2FA 不受影响）,可跳过,装完在控制台再加。</div>
+        <div id="harden-passkey-idle">
+          <button class="btn" type="button" id="harden-passkey-btn" onclick="hardenPasskeyAdd()">+ 添加 Passkey</button>
+          <span id="harden-passkey-done" style="display:none;color:var(--ok);font-size:13px;margin-left:10px;">✓ 已添加</span>
+          <div id="harden-passkey-err" style="color:var(--err);font-size:12px;margin-top:6px;"></div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" type="button" onclick="finishToDone()">完成,进入下一步 →</button>
+      </div>
+    </div>
+
+    <div class="card" id="done-card">
       <div class="done-screen">
         <div class="done-icon">🎉</div>
         <div class="done-title">安装完成！</div>
@@ -592,6 +636,8 @@ html,body{overflow-x:hidden;}              /* 窄屏兜底，杜绝整页横向�
 </div>
 </div>
 
+<script src="/qr-mini.js"></script>
+<script src="/webauthn-glue.js"></script>
 <script src="/i18n.js"></script>
 <script src="/i18n-en.js"></script>
 <script>
@@ -822,9 +868,24 @@ async function submitSetup(skip) {
       return showTip(4, 'err', data.error || '安装失败，请检查填写内容');
     }
 
-    // 渲染完成页
+    window._setupToken = data.token || null;   // v3.5.159 超管 token，供「安全加固」步复用用户端接口
     renderDone();
     goStep(5);
+    // 有 token 且选了 Passkey（或任意情况）就先进「安全加固」：显示加固卡、暂隐完成卡
+    const hardenCard = document.getElementById('harden-card');
+    const doneCard   = document.getElementById('done-card');
+    if (window._setupToken && hardenCard && doneCard) {
+      hardenCard.style.display = '';
+      doneCard.style.display = 'none';
+      // 浏览器不支持 Passkey 时隐藏其按钮（2FA 仍可用）
+      const pkBtn = document.getElementById('harden-passkey-btn');
+      if (pkBtn && !(window.WebAuthnGlue && WebAuthnGlue.supported())) {
+        document.getElementById('harden-passkey-idle').innerHTML = '<span style="font-size:12px;color:var(--txd);">当前浏览器不支持 Passkey，可登录后在控制台添加。</span>';
+      }
+    } else if (hardenCard && doneCard) {
+      hardenCard.style.display = 'none';
+      doneCard.style.display = '';
+    }
 
   } catch (err) {
     hideLoading();
@@ -849,6 +910,78 @@ function renderDone() {
     <div class="info-row"><div class="info-key">运行环境</div><div class="info-val">${formData.node_env}</div></div>
     <div class="info-row"><div class="info-key">已开启功能</div><div class="info-val" style="line-height:1.8;">${enabledFeats.join('　') || '—'}</div></div>
   `;
+}
+
+// ══ 安全加固（v3.5.159）：复用用户端 2FA / Passkey 接口，带 /setup/complete 发回的超管 token ══
+async function setupApi(method, path, body) {
+  const r = await fetch('/api' + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(window._setupToken ? { Authorization: 'Bearer ' + window._setupToken } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let data = {}; try { data = await r.json(); } catch (_) {}
+  return { ok: r.ok, data };
+}
+let _harden2faSecret = null;
+async function harden2faStart() {
+  const { ok, data } = await setupApi('POST', '/user/2fa/setup');
+  if (!ok) { document.getElementById('harden-2fa-err').textContent = data.error || '发起失败'; document.getElementById('harden-2fa-setup').style.display = ''; return; }
+  _harden2faSecret = data.secret;
+  document.getElementById('harden-2fa-idle').style.display = 'none';
+  document.getElementById('harden-2fa-setup').style.display = '';
+  document.getElementById('harden-2fa-secret').value = data.secret;
+  const qrBox = document.getElementById('harden-2fa-qr');
+  const svg = (window.QRMini && QRMini.svg) ? QRMini.svg(data.otpauth, { scale: 5, quiet: 4 }) : null;
+  qrBox.innerHTML = svg ? `<div style="background:#fff;padding:8px;border-radius:4px;line-height:0;">${svg}</div>` : '<span style="font-size:12px;color:var(--txd);">二维码不可用，请用下方密钥手动录入</span>';
+  document.getElementById('harden-2fa-code').focus();
+}
+function harden2faCancel() {
+  document.getElementById('harden-2fa-setup').style.display = 'none';
+  document.getElementById('harden-2fa-idle').style.display = '';
+  document.getElementById('harden-2fa-err').textContent = '';
+}
+async function harden2faVerify() {
+  const code = document.getElementById('harden-2fa-code').value.trim();
+  const err = document.getElementById('harden-2fa-err');
+  if (!code) { err.textContent = '请输入动态码'; return; }
+  const { ok, data } = await setupApi('POST', '/user/2fa/enable', { secret: _harden2faSecret, code });
+  if (!ok) { err.textContent = data.error || '绑定失败'; return; }
+  document.getElementById('harden-2fa-setup').style.display = 'none';
+  document.getElementById('harden-2fa-idle').style.display = '';
+  document.getElementById('harden-2fa-done').style.display = '';
+  document.querySelector('#harden-2fa-idle button').style.display = 'none';
+  // 展示恢复码
+  const codes = data.recoveryCodes || [];
+  const box = document.getElementById('harden-2fa-codes');
+  box.style.display = '';
+  box.innerHTML = `
+    <div class="tip warn show" style="line-height:1.7;">
+      ✓ 两步验证已开启。<strong>下面 10 个恢复码请立刻保存</strong>（丢手机时用它登录，每个只能用一次）：
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:10px;font-family:monospace;font-size:13px;">
+        ${codes.map(c => `<div style="background:var(--sf);border:1px solid var(--bd);border-radius:4px;padding:6px 8px;text-align:center;">${c}</div>`).join('')}
+      </div>
+      <button class="btn" type="button" style="margin-top:10px;" onclick="navigator.clipboard&&navigator.clipboard.writeText('${codes.join('\\n')}');this.textContent='✓ 已复制'">复制全部恢复码</button>
+    </div>`;
+}
+async function hardenPasskeyAdd() {
+  const err = document.getElementById('harden-passkey-err');
+  err.textContent = '';
+  if (!(window.WebAuthnGlue && WebAuthnGlue.supported())) { err.textContent = '当前浏览器不支持 Passkey'; return; }
+  try {
+    const opt = await setupApi('POST', '/passkey/register-options');
+    if (!opt.ok) { err.textContent = opt.data.error || '发起失败'; return; }
+    let att; try { att = await WebAuthnGlue.startRegistration(opt.data); }
+    catch (e) { err.textContent = '已取消或被浏览器拒绝（常见原因：当前域名与最终访问域名不一致）'; return; }
+    const v = await setupApi('POST', '/passkey/register-verify', { credential: att, name: 'Passkey' });
+    if (!v.ok) { err.textContent = v.data.error || '添加失败'; return; }
+    document.getElementById('harden-passkey-btn').style.display = 'none';
+    document.getElementById('harden-passkey-done').style.display = '';
+  } catch (e) { err.textContent = '添加失败：' + (e.message || e); }
+}
+function finishToDone() {
+  document.getElementById('harden-card').style.display = 'none';
+  document.getElementById('done-card').style.display = '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 // ── Loading ──
