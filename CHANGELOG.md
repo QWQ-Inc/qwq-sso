@@ -4,6 +4,19 @@
 > 推送 tag 时 `.github/workflows/release.yml` 会自动在 GitHub 为该 tag 建 Release，
 > 并把这里对应版本的小节作为 Release 说明。详尽的架构/踩坑说明见 `CLAUDE.md`。
 
+## v3.5.156
+
+**自动签到:新增用户级关闭开关（用户反馈:每个用户自己能关）**
+
+承接 v3.5.155（系统级自动签到）。用户:「有人不想被自动签到,每个用户自己也能关」——加用户本人的开关,与系统开关叠加。
+
+- **语义(两级叠加)**:系统开关 `checkin_auto`(默认开)是总闸;用户级 `users.auto_checkin_off`(默认 0=跟随系统)是本人闸。只有「系统开 且 本人没关」才自动签。存量用户列缺省 0 = 不改变 v3.5.155 的行为。
+- **数据(db.js)**:迁移区块 `ALTER TABLE users ADD COLUMN auto_checkin_off INTEGER NOT NULL DEFAULT 0`;`userStmts.setAutoCheckinOff`。
+- **核心(api.js)**:`maybeAutoCheckin` 在「非公共账号」之后加 `if (user.auto_checkin_off) return;`。`/user/me` 多回 `auto_checkin_system`(= 系统自动签开 且 签到功能开),供前端决定是否显示本人开关。新端点 `POST /user/auto-checkin {off}`(requireAuth + noPublic,写 setAutoCheckinOff)。
+- **前端(dashboard.html)**:首页「今日签到」卡里加一行复选框「登录系统或使用应用时自动签到」(勾=开;`auto_checkin_off=1` 表示本人已关),**仅当系统 `auto_checkin_system` 开且非公共账号会话时显示**;`toggleAutoCheckin(on)` 调新端点、失败回滚勾选态。dev mock 补 `auto_checkin_system` 与 `POST /user/auto-checkin`。
+- ⚠️ 测试:`scratchpad/auto-checkin-user-toggle-test.js`(node:sqlite 复刻判定)8 项全过(默认开自动签、同日不重复、本人关不签、重新开恢复、系统关则本人未关也不签、公共账号跳过、签到功能整体关不签、恢复后签)。`node --check` db/api 通过;dashboard 内联 JS 4 块解析 0 错误。
+- ⚠️ 真实登录/OIDC HTTP 链路本机未端到端(无 express/better-sqlite3);靠判定单测 + 为既有 `maybeAutoCheckin`(v3.5.155 已测)的薄增量(一个 gate + 一个自助端点)覆盖。
+
 ## v3.5.155
 
 **自动签到:当天登录系统 / 经 SSO 使用应用(OA)即视为签到,按签到周期,默认开、可关（用户反馈）**

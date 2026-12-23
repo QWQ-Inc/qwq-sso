@@ -336,6 +336,9 @@ try { db.exec('CREATE INDEX IF NOT EXISTS idx_login_appr_user ON login_approvals
 // 用户读出后在验证点（本站登录二段 / 第三方应用·门户经开放 API）输入校验。与 TOTP 区别：服务端实时生成校验、
 // 需活跃 App 会话才能看到、可即时轮换/消费。要求已开 TOTP 作兜底（防没手机时锁死）。
 try { db.exec('ALTER TABLE users ADD COLUMN app_realtime_enabled INTEGER NOT NULL DEFAULT 0'); } catch(_) {}
+// 自动签到：用户级关闭开关（v3.5.156）。0=跟随系统（默认，自动签到生效）；1=本人关闭（即便系统开也不自动签）。
+// 存量用户默认 0 = 不变当前（自动签到）行为。
+try { db.exec('ALTER TABLE users ADD COLUMN auto_checkin_off INTEGER NOT NULL DEFAULT 0'); } catch(_) {}
 try { db.exec(`CREATE TABLE IF NOT EXISTS realtime_codes (
   user_id    TEXT PRIMARY KEY,
   code_hash  TEXT NOT NULL,                     -- sha256(code)，不存明文
@@ -1261,6 +1264,7 @@ const userStmts = {
   set2fa:     db.prepare("UPDATE users SET twofa_enabled=?, twofa_secret=?, updated_at=datetime('now') WHERE id=?"),
   setAppTwofa:db.prepare("UPDATE users SET app_2fa_enabled=?, updated_at=datetime('now') WHERE id=?"),
   setAppRealtime:db.prepare("UPDATE users SET app_realtime_enabled=?, updated_at=datetime('now') WHERE id=?"),
+  setAutoCheckinOff:db.prepare("UPDATE users SET auto_checkin_off=?, updated_at=datetime('now') WHERE id=?"),  // v3.5.156 用户级自动签到开关
 };
 
 // ──────────────────────────────────────────

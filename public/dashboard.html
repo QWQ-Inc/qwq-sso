@@ -890,7 +890,8 @@ function _devApi(method, path, body) {
   const err = (msg, code=400) => ({ ok: false, status: code, data: { error: msg } });
 
   // 用户相关
-  if (path === '/user/me')           return ok({ success:true, user: db.myUser });
+  if (path === '/user/me')           return ok({ success:true, user: db.myUser, auto_checkin_system:true });
+  if (method === 'POST' && path === '/user/auto-checkin') { db.myUser.auto_checkin_off = body && body.off ? 1 : 0; return ok({ success:true, auto_checkin_off: !!db.myUser.auto_checkin_off }); }
   if (path === '/user/login-logs')   return ok({ success:true, logs: db.mockLogs });
   if (method === 'POST' && path === '/user/checkin/v2') {
     const rnd = Math.floor(Math.random() * 16) + 5;   // 演示：随机 5~20 分
@@ -1932,6 +1933,10 @@ async function loadMe() {
             <div class="ck-streak" id="ck-week" style="margin-top:10px">
               <span style="font-size:11px;color:var(--txm);margin-right:4px;">本周</span>
             </div>
+            <label id="ck-auto-wrap" style="display:none;align-items:center;gap:6px;margin-top:12px;font-size:11px;color:var(--txm);cursor:pointer;user-select:none;">
+              <input type="checkbox" id="ck-auto" style="width:14px;height:14px;accent-color:var(--ac);cursor:pointer;" onchange="toggleAutoCheckin(this.checked)"/>
+              <span>登录系统或使用应用时自动签到</span>
+            </label>
           </div>
           <button class="btn primary" id="ck-btn" onclick="doCheckin()" style="padding:10px 22px;font-size:13px;">
             ✓ 立即签到
@@ -5742,6 +5747,18 @@ async function loadHome() {
   if (sub) sub.innerHTML = streak > 0 ? t('连续签到第 {n} 天，坚持下去获得额外奖励！', {n: '<strong>' + streak + '</strong>'}) : t('今天还没签到，签到得积分～');
   renderCheckinWeek(streak, alreadyCheckin);
 
+  // 自动签到（用户级开关，v3.5.156）：仅当系统开了自动签到、且非公共账号会话时显示
+  const autoWrap = document.getElementById('ck-auto-wrap');
+  const autoBox  = document.getElementById('ck-auto');
+  if (autoWrap && autoBox) {
+    if (data.auto_checkin_system && !_IS_PUBLIC_SESSION) {
+      autoWrap.style.display = 'inline-flex';
+      autoBox.checked = !u.auto_checkin_off;   // 勾选=开启；auto_checkin_off=1 表示本人已关
+    } else {
+      autoWrap.style.display = 'none';
+    }
+  }
+
   // 登录日志
   const logRes = await api('GET', '/user/login-logs');
   if (logRes.ok) {
@@ -5766,6 +5783,18 @@ async function loadHome() {
       if (btn) btn.style.display = (logRes.data.canExport && !_IS_DEV && all.length) ? '' : 'none';
     }
   }
+}
+
+// 用户本人开关自动签到（v3.5.156）
+async function toggleAutoCheckin(on) {
+  const { ok, data } = await api('POST', '/user/auto-checkin', { off: !on });
+  if (!ok) {
+    showToast('⚠️ ' + ((data && data.error) || '设置失败'));
+    const b = document.getElementById('ck-auto'); if (b) b.checked = on;   // 失败回滚勾选态
+    return;
+  }
+  if (window.ME) ME.auto_checkin_off = !on;
+  showToast(on ? '✓ 已开启自动签到' : '✓ 已关闭自动签到');
 }
 
 // 导出自己的登录日志（带 JWT，走 blob 下载）

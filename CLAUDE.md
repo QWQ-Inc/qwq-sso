@@ -6,7 +6,7 @@
 
 ## 项目是什么
 
-**QWQ SSO** — 统一登录系统，当前版本 **v3.5.155**。
+**QWQ SSO** — 统一登录系统，当前版本 **v3.5.156**。
 
 - 部署地址：`https://qwqsso.zeabur.app`（Zeabur 托管）
 - GitHub：`https://github.com/QWQ-Inc/qwq-sso`（远端仓库已从 `uesrbai/qwq-sso` 迁移至此，v3.4.21.1）
@@ -446,6 +446,18 @@ v3.3.0 之前**只有前者**，所以"第三方登录"实际上是"第三方读
 - ⚠️ **云端会话推不了 tag**（git 代理对 `refs/tags/*` 返回 403，只能推分支）。GITHUB_TOKEN 也不能给「workflow 文件与 main 不同」的提交建引用（没有 workflows 权限）。办法：发版提交推到 main 后，手动运行 **Actions → Backfill tags**（`.github/workflows/backfill-tags.yml`，workflow_dispatch，可用 GitHub MCP `actions_run_trigger` 触发）——按提交标题 `vX.Y.Z:` 找缺 tag 的版本：最新版打在 main HEAD；旧版本打在「该版本代码 + 当前 `.github/workflows`」的快照提交上（代码与原提交完全一致），并按 CHANGELOG 建 Release。v3.5.24~v3.5.37 就是这样补上的。所以发版提交标题必须保持 `vX.Y.Z: 描述` 格式。
 
 ---
+
+## v3.5.156
+
+**自动签到:新增用户级关闭开关（用户反馈:每个用户自己能关）**
+
+承接 v3.5.155（系统级自动签到）。用户:「有人不想被自动签到,每个用户自己也能关」。
+
+- **语义(两级叠加)**:系统开关 `checkin_auto`(默认开,v3.5.155) 是总闸;用户级 `users.auto_checkin_off`(默认 0=跟随系统) 是本人闸。只有「系统开 且 本人没关」才自动签。存量用户列缺省 0 = 不改 v3.5.155 行为。
+- **数据(db.js)**:迁移区块 `ALTER TABLE users ADD COLUMN auto_checkin_off INTEGER NOT NULL DEFAULT 0`;`userStmts.setAutoCheckinOff`。
+- **核心(api.js)**:`maybeAutoCheckin` 在「非公共账号」之后加 `if (user.auto_checkin_off) return;`。`/user/me` 多回 `auto_checkin_system`(= 系统自动签开 且 签到功能开)。新端点 `POST /user/auto-checkin {off}`(requireAuth + noPublic)。
+- **前端(dashboard.html)**:首页「今日签到」卡里加复选框「登录系统或使用应用时自动签到」(勾=开),**仅系统 `auto_checkin_system` 开且非公共账号会话时显示**;`toggleAutoCheckin(on)` 调新端点、失败回滚;dev mock 补 `auto_checkin_system` 与 `POST /user/auto-checkin`。
+- ⚠️ 测试:`scratchpad/auto-checkin-user-toggle-test.js`(node:sqlite)8 项全过;`node --check` + dashboard 内联 JS 4 块 0 错误。真实 HTTP 链路本机未端到端,靠单测 + 既有 maybeAutoCheckin(v3.5.155 已测)的薄增量覆盖。
 
 ## v3.5.155
 

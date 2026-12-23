@@ -3889,7 +3889,7 @@ router.get('/user/me', requireAuth, (req, res) => {
   const user = users.findById.get(req.user.uid);
   if (!user) return res.status(404).json({ error: '用户不存在' });
   const oauthBinds = oauth.findByUser.all(user.id);
-  res.json({ success: true, user: { ...safeUser(user), oauthBinds, has_password: !!user.password_hash }, memo_admin_level: memoAdminLevel(), kyc_user_delete: kycUserDeleteAllowed(), devices_self: devicesSelfEnabled(), password_change_enabled: passwordChangeEnabled(), limited_admin: !!limitedAdminOf(user), org_admin: !!(oauthSubjects.managedBy.all(user.id) || []).length });
+  res.json({ success: true, user: { ...safeUser(user), oauthBinds, has_password: !!user.password_hash }, memo_admin_level: memoAdminLevel(), kyc_user_delete: kycUserDeleteAllowed(), devices_self: devicesSelfEnabled(), password_change_enabled: passwordChangeEnabled(), limited_admin: !!limitedAdminOf(user), org_admin: !!(oauthSubjects.managedBy.all(user.id) || []).length, auto_checkin_system: autoCheckinEnabled() && shopCfg('checkin_enabled') !== '0' });
 });
 
 router.post('/user/profile', requireAuth, noPublic, (req, res) => {
@@ -3907,6 +3907,14 @@ router.post('/user/profile', requireAuth, noPublic, (req, res) => {
     db.prepare(`UPDATE users SET ${updates.join(',')},updated_at=datetime('now') WHERE id=?`).run(...vals);
   }
   res.json({ success: true });
+});
+
+// 用户本人开关自动签到（v3.5.156）。off=true 即关闭本人的自动签到（系统即便开也不自动给本人签）。
+router.post('/user/auto-checkin', requireAuth, noPublic, (req, res) => {
+  const user = users.findById.get(req.user.uid);
+  if (!user) return res.status(404).json({ error: '用户不存在' });
+  users.setAutoCheckinOff.run(req.body?.off ? 1 : 0, user.id);
+  res.json({ success: true, auto_checkin_off: !!req.body?.off });
 });
 
 // ── 修改绑定的邮箱 / 手机号：验证「新地址」的所有权（发码到新地址 → 确认）──
@@ -8088,6 +8096,7 @@ function maybeAutoCheckin(userId) {
     if (shopCfg('checkin_enabled') === '0') return;
     const user = users.findById.get(userId);
     if (!user || user.is_public) return;
+    if (user.auto_checkin_off) return;   // v3.5.156 用户本人关闭了自动签到
     const period = shopCfg('checkin_period') || 'day';
     const last = user.last_checkin ? new Date(user.last_checkin) : null;
     if (last && _checkinIsSamePeriod(last, new Date(), period)) return;  // 本周期已签，跳过
