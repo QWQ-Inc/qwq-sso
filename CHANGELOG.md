@@ -4,6 +4,33 @@
 > 推送 tag 时 `.github/workflows/release.yml` 会自动在 GitHub 为该 tag 建 Release，
 > 并把这里对应版本的小节作为 Release 说明。详尽的架构/踩坑说明见 `CLAUDE.md`。
 
+## v3.5.157
+
+**安装向导重构 第一步:数据存储持久化前置 + 防数据丢失 + 步骤重排 + 弹窗响应式修复 + 动画（用户反馈）**
+
+用户:「安装界面粗糙;目前仅支持挂载外部数据盘+配 DB_PATH,未设则配置完一重启数据直接丢失且不可找回——要求配置前先部署数据库,再管理员,再站点;弹窗直接拦在上面还导致画面变形。」本版做重构第一步(最关键+已明确的部分);缺失的站点配置项(恢复码/初始账号配额/passkey 等)为后续 v2。
+
+### 🔴 数据丢失风险(核心)
+- 根因:`DB_FILE = process.env.DB_PATH || <repo>/data/sso.db`,且 DB_PATH 必须在打开数据库之前确定(db.js 启动链先于一切),**安装向导无法在运行中把库搬到持久盘**。未设 DB_PATH → 落在仓库内 `data/`,在 Zeabur 等容器上重启/重部署即清空 → 配置完一重启全丢且不可恢复。
+- 落地为「**数据存储**」前置步骤 + 诚实自检,而非假装能迁移:新端点 `GET /setup/storage-info`(setup.js,装好即 403)返回 `db_file / data_dir / db_path_set / writable / free_mb / looks_persistent`。`looks_persistent` = 是否显式设过 DB_PATH(容器内唯一可靠的持久化信号,无法真正探测卷挂载,故诚实只凭此判断)。
+- 向导**第 1 步改成「数据存储」**:显式设过 DB_PATH → 绿色「视为持久化存储」,直接放行;未设 → **红色硬警告** + 数据库路径 + 三步指引(挂持久卷 / 设 `DB_PATH=/data/sso.db` / 重启后「重新检测」)+ 「我已了解风险坚持继续」勾选框,**不勾则「下一步」禁用**。目录不可写另给错误。于是「先部署数据库,再管理员,再站点」被强制成向导顺序。
+
+### 步骤重排(低风险做法)
+- 不renumber既有 5 步(易错),而是把「数据存储」作为**前置步骤** `#step-storage`(加载即显示,`#step-1` 初始隐藏):`loadStorageInfo/onStorageAck/startWizard/backToStorage` + `_storageOk` 门;步骤条加 `s0/sc0`「数据存储」,`updateStepBar` 进真实步骤后恒把 s0 标 done,`storageStepBar()` 切回存储态。既有 `goStep/nextStep/updateStepBar(1..5)` 机器**完全不动**。顺序现为:数据存储 → 管理员 → 站点 → 功能 → 快速配置 → 完成(6 步条)。
+
+### 🐛 弹窗画面变形(窄屏真 bug)
+- 「从备份恢复」弹窗在 375px 窄屏上卡片溢出右边、内容被裁、像「拦在上面」。修:`#restore-panel{width:min(560px,calc(100vw - 28px));max-width:calc(100vw - 28px)}` + `#restore-panel *{max-width:100%;box-sizing:border-box}` + `.rtab-btn{min-width:0}`(flex:1 的 tab 可收缩)+ `html,body{overflow-x:hidden}` 兜底。桌面端本就正常。
+
+### 动画 + 打磨
+- 弹窗入场 `@keyframes modalIn`(上移 8px 淡入 .18s)、步骤切换 `@keyframes stepIn`(仅 opacity .18s,不动位移避免破坏布局)、`@media (prefers-reduced-motion: reduce)` 降级。
+
+### 测试
+- `node --check` setup.js 通过;setup.html 内联 JS 0 解析错误。dev 浏览器实测(stub `/setup/storage-info` 两分支):① 危险分支红警告 + 「下一步」禁用 + 勾选后启用 → startWizard 进管理员步(s0 done / s1 active)→ backToStorage 回存储态;② 持久分支绿提示、ack 隐藏、下一步直接可用;③ **窄屏弹窗实测 overflowRight:false、两 tab 与输入框均在面板内(37→184 / 192→338 ⊆ 14→361)、docScrollW==vw 无横向滚动**(原溢出已修)。
+- ⚠️ 真实容器的 storage-info(statfsSync 可用性 / 挂载检测)本机未端到端;逻辑诚实只凭 DB_PATH 是否显式设定判断,写探针实测目录可写性。
+
+### 后续(v2,用户同批提到、本版未做)
+缺失的站点配置项:**恢复码、初始账号配额、Passkey 添加、开放登录方式的更细配置** 等(语义需与用户确认后再做),以及更多 UI 打磨。
+
 ## v3.5.156
 
 **自动签到:新增用户级关闭开关（用户反馈:每个用户自己能关）**

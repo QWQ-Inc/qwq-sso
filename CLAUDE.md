@@ -6,7 +6,7 @@
 
 ## 项目是什么
 
-**QWQ SSO** — 统一登录系统，当前版本 **v3.5.156**。
+**QWQ SSO** — 统一登录系统，当前版本 **v3.5.157**。
 
 - 部署地址：`https://qwqsso.zeabur.app`（Zeabur 托管）
 - GitHub：`https://github.com/QWQ-Inc/qwq-sso`（远端仓库已从 `uesrbai/qwq-sso` 迁移至此，v3.4.21.1）
@@ -446,6 +446,19 @@ v3.3.0 之前**只有前者**，所以"第三方登录"实际上是"第三方读
 - ⚠️ **云端会话推不了 tag**（git 代理对 `refs/tags/*` 返回 403，只能推分支）。GITHUB_TOKEN 也不能给「workflow 文件与 main 不同」的提交建引用（没有 workflows 权限）。办法：发版提交推到 main 后，手动运行 **Actions → Backfill tags**（`.github/workflows/backfill-tags.yml`，workflow_dispatch，可用 GitHub MCP `actions_run_trigger` 触发）——按提交标题 `vX.Y.Z:` 找缺 tag 的版本：最新版打在 main HEAD；旧版本打在「该版本代码 + 当前 `.github/workflows`」的快照提交上（代码与原提交完全一致），并按 CHANGELOG 建 Release。v3.5.24~v3.5.37 就是这样补上的。所以发版提交标题必须保持 `vX.Y.Z: 描述` 格式。
 
 ---
+
+## v3.5.157
+
+**安装向导重构 第一步:数据存储持久化前置 + 防数据丢失 + 步骤重排 + 弹窗响应式 + 动画（用户反馈）**
+
+用户:安装界面粗糙 + 未设 DB_PATH 则配置完一重启数据直接丢失不可找回(要求先部署数据库→再管理员→再站点)+ 弹窗拦在上面还变形。本版做重构第一步(关键+已明确部分)。
+
+- **🔴 数据丢失**:根因 `DB_FILE=process.env.DB_PATH||<repo>/data/sso.db`,DB_PATH 必须在开库前定(db.js 启动链先于一切),向导无法运行中迁库。落地为「数据存储」前置步 + 诚实自检:新端点 `GET /setup/storage-info`(装好即 403)回 `db_file/data_dir/db_path_set/writable/free_mb/looks_persistent`(`looks_persistent`=是否显式设过 DB_PATH,容器内唯一可靠信号)。向导**第 1 步=数据存储**:设过 DB_PATH→绿放行;未设→红硬警告+路径+三步指引(挂卷/设 DB_PATH/重启重测)+「坚持继续」勾选,不勾则下一步禁用。于是「先数据库→管理员→站点」被强制成顺序。
+- **步骤重排(低风险)**:不 renumber 既有 5 步,把「数据存储」做成**前置** `#step-storage`(`loadStorageInfo/startWizard/backToStorage`+`_storageOk` 门);步骤条加 `s0/sc0`,`updateStepBar` 进真实步后恒标 s0 done,`storageStepBar()` 切回。既有 `goStep/nextStep/updateStepBar(1..5)` 不动。顺序:数据存储→管理员→站点→功能→快速配置→完成。
+- **🐛 弹窗窄屏变形**:「从备份恢复」弹窗 375px 卡片溢出右边被裁。修 `#restore-panel{width:min(560px,calc(100vw-28px));max-width:calc(100vw-28px)}`+`#restore-panel *{max-width:100%;box-sizing:border-box}`+`.rtab-btn{min-width:0}`+`html,body{overflow-x:hidden}`。
+- **动画**:`modalIn`(上移淡入)、`stepIn`(仅 opacity)、`prefers-reduced-motion` 降级。
+- ⚠️ 测试:`node --check` setup.js + setup.html 内联 JS 0 错误;dev 浏览器 stub 两分支实测(危险分支禁用+勾选放行+startWizard+backToStorage、持久分支绿、**窄屏弹窗 overflowRight:false / tab 与输入框均在面板内 / 无横向滚动**)。真实容器 storage-info 未端到端。
+- **后续 v2(用户同批提到、未做)**:缺失站点配置项(恢复码/初始账号配额/Passkey 添加/开放登录方式细配,语义待确认)+ 更多打磨。
 
 ## v3.5.156
 

@@ -168,6 +168,19 @@ input[type=radio]:checked{border-color:var(--ac);box-shadow:inset 0 0 0 4px var(
 ::-webkit-scrollbar-thumb:hover{background:var(--txd);border:2px solid transparent;background-clip:padding-box;}
 ::selection{background:var(--ac3);}
 code{font-family:ui-monospace,'SF Mono',Consolas,Menlo,monospace;font-size:.88em;background:var(--sf2);color:var(--txd);padding:1.5px 5px;border-radius:3px;border:1px solid var(--bd);word-break:break-all;}
+
+/* ══════════ v3.5.157 安装向导：弹窗响应式 + 动画 + 防溢出 ══════════ */
+html,body{overflow-x:hidden;}              /* 窄屏兜底，杜绝整页横向滚动 */
+#restore-modal{align-items:flex-start;}    /* 顶对齐可滚，不做 flex 垂直居中(内容高时裁顶) */
+#restore-panel{width:min(560px,calc(100vw - 28px));max-width:calc(100vw - 28px);margin:0 auto;box-sizing:border-box;animation:modalIn .18s ease-out;}
+#restore-panel *{max-width:100%;box-sizing:border-box;}
+#restore-panel .rtab-btn{min-width:0;}     /* flex:1 的 tab 允许收缩，不撑破卡片 */
+@keyframes modalIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+/* 步骤切换淡入（只动 opacity，稳） */
+@keyframes stepIn{from{opacity:0;}to{opacity:1;}}
+#step-storage,#step-1,#step-2,#step-3,#step-4,#step-5{animation:stepIn .18s ease-out;}
+/* 无障碍：系统开「减少动态效果」时近乎瞬时 */
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;}}
 </style>
 </head>
 <body>
@@ -231,34 +244,66 @@ code{font-family:ui-monospace,'SF Mono',Consolas,Menlo,monospace;font-size:.88em
 
   <!-- 步骤条 -->
   <div class="steps" id="steps-bar">
-    <div class="step active" id="s1">
+    <div class="step active" id="s0">
       <div class="step-circle">1</div>
+      <div class="step-label">数据存储</div>
+    </div>
+    <div class="step-connector" id="sc0"></div>
+    <div class="step" id="s1">
+      <div class="step-circle">2</div>
       <div class="step-label">管理员账号</div>
     </div>
     <div class="step-connector" id="sc1"></div>
     <div class="step" id="s2">
-      <div class="step-circle">2</div>
+      <div class="step-circle">3</div>
       <div class="step-label">站点配置</div>
     </div>
     <div class="step-connector" id="sc2"></div>
     <div class="step" id="s3">
-      <div class="step-circle">3</div>
+      <div class="step-circle">4</div>
       <div class="step-label">功能选择</div>
     </div>
     <div class="step-connector" id="sc3"></div>
     <div class="step" id="s4">
-      <div class="step-circle">4</div>
+      <div class="step-circle">5</div>
       <div class="step-label">快速配置</div>
     </div>
     <div class="step-connector" id="sc4"></div>
     <div class="step" id="s5">
-      <div class="step-circle">5</div>
+      <div class="step-circle">6</div>
       <div class="step-label">完成</div>
     </div>
   </div>
 
+  <!-- ════ Step 0：数据存储（必须先确认持久化，否则配置完一重启就全丢且不可恢复）════ -->
+  <div id="step-storage">
+    <div class="card">
+      <div class="card-header">
+        <h2>数据存储</h2>
+        <p>系统所有数据（用户、应用、凭据、全部配置）都存在一个 SQLite 数据库文件里。<strong>开始配置前，请先确认它保存在持久化存储上</strong>——否则一旦服务重启或重新部署，刚配置好的数据会直接丢失且无法找回。</p>
+      </div>
+      <div class="card-body">
+        <div id="storage-box" style="margin-bottom:16px;">
+          <div class="tip show" style="background:var(--sf2);border-color:var(--bd);color:var(--txm);">
+            <span class="spinner" style="width:16px;height:16px;border-width:2px;vertical-align:middle;display:inline-block;"></span> 正在检测数据存储位置…
+          </div>
+        </div>
+        <div id="storage-ack-wrap" style="display:none;margin-top:4px;">
+          <label class="ack-row" style="display:flex;align-items:flex-start;gap:9px;cursor:pointer;font-size:12.5px;color:var(--txm);line-height:1.5;">
+            <input type="checkbox" id="storage-ack" style="margin-top:2px;flex-shrink:0;" onchange="onStorageAck()"/>
+            <span>我已了解风险：当前数据库路径可能<strong>不是持久化存储</strong>，我接受重启 / 重新部署后数据可能丢失，仍坚持在此路径上继续安装（本地 / 自建环境、或我确认该路径确为持久盘时可勾选）。</span>
+          </label>
+        </div>
+      </div>
+      <div class="btn-row" style="justify-content:space-between;">
+        <button class="btn" type="button" onclick="loadStorageInfo()">↻ 重新检测</button>
+        <button class="btn primary" id="storage-next" type="button" onclick="startWizard()">下一步 →</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ════ Step 1：管理员账号 ════ -->
-  <div id="step-1">
+  <div id="step-1" style="display:none">
     <div class="card">
       <div class="card-header">
         <h2>创建超级管理员账号</h2>
@@ -286,6 +331,7 @@ code{font-family:ui-monospace,'SF Mono',Consolas,Menlo,monospace;font-size:.88em
         </div>
       </div>
       <div class="btn-row">
+        <button class="btn" type="button" onclick="backToStorage()">← 数据存储</button>
         <button class="btn primary" onclick="nextStep(1)">下一步 →</button>
       </div>
     </div>
@@ -557,6 +603,10 @@ function goStep(n) {
 }
 
 function updateStepBar(active) {
+  // s0 = 数据存储（已通过才会进真实步骤 1-5），进入真实步骤后恒为「done」
+  const s0 = document.getElementById('s0');
+  s0.classList.remove('active'); s0.classList.add('done');
+  document.getElementById('sc0').classList.add('done');
   for (let i = 1; i <= 5; i++) {
     const s = document.getElementById('s' + i);
     s.classList.remove('active', 'done');
@@ -567,6 +617,79 @@ function updateStepBar(active) {
     const c = document.getElementById('sc' + i);
     c.classList.toggle('done', i < active);
   }
+}
+
+// 把步骤条切回「数据存储」态（s0 active，其余全部清空）
+function storageStepBar() {
+  const s0 = document.getElementById('s0');
+  s0.classList.remove('done'); s0.classList.add('active');
+  document.getElementById('sc0').classList.remove('done');
+  for (let i = 1; i <= 5; i++) document.getElementById('s' + i).classList.remove('active', 'done');
+  for (let i = 1; i <= 4; i++) document.getElementById('sc' + i).classList.remove('done');
+}
+
+// ── 数据存储自检 ──
+let _storageOk = false;   // true = 持久(或已勾选坚持)，可进入向导
+async function loadStorageInfo() {
+  const box = document.getElementById('storage-box');
+  const ackWrap = document.getElementById('storage-ack-wrap');
+  const nextBtn = document.getElementById('storage-next');
+  box.innerHTML = '<div class="tip show" style="background:var(--sf2);border-color:var(--bd);color:var(--txm);"><span class="spinner" style="width:16px;height:16px;border-width:2px;vertical-align:middle;display:inline-block;"></span> 正在检测数据存储位置…</div>';
+  let d = null;
+  try { const r = await fetch('/setup/storage-info'); d = await r.json(); } catch (_) {}
+  if (!d || !d.success) {
+    box.innerHTML = '<div class="tip err show">无法读取存储信息（可能已安装完成）。可点「重新检测」重试。</div>';
+    return;
+  }
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const freeTxt = d.free_mb != null ? `，可用空间约 ${d.free_mb >= 1024 ? (d.free_mb/1024).toFixed(1)+' GB' : d.free_mb+' MB'}` : '';
+  const pathLine = `<div style="margin:6px 0;font-size:12.5px;">数据库路径：<code style="background:var(--sf2);padding:2px 6px;border-radius:4px;word-break:break-all;">${esc(d.db_file)}</code></div>`;
+  if (d.looks_persistent) {
+    box.innerHTML = `<div class="tip ok show" style="line-height:1.6;">✓ 已通过环境变量 <strong>DB_PATH</strong> 指定数据库位置，视为持久化存储${freeTxt}。${pathLine}数据会保存在该路径，重启 / 重新部署不会丢失。</div>`;
+    ackWrap.style.display = 'none';
+    _storageOk = true;
+  } else {
+    box.innerHTML = `<div class="tip err show" style="line-height:1.6;">
+        ⚠️ <strong>未检测到持久化配置</strong>——当前使用默认路径，<strong>没有设置环境变量 DB_PATH</strong>。${pathLine}
+        在 Zeabur 等容器化平台上，该路径<strong>不持久</strong>：服务重启或重新部署会清空，刚配置好的数据将<strong>直接丢失且无法找回</strong>。
+        <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--bd);">
+          <strong>请先完成持久化，再继续：</strong>
+          <ol style="margin:6px 0 0 18px;padding:0;">
+            <li>在平台挂载一块持久卷（如挂到 <code>/data</code>）；</li>
+            <li>设置环境变量 <code>DB_PATH=/data/sso.db</code>（指向卷内路径）；</li>
+            <li>重启 / 重新部署服务，回到本页点「重新检测」。</li>
+          </ol>
+          本地或自建、且当前路径确为持久盘时，可勾选下方选项直接继续。
+        </div>
+      </div>`;
+    if (!d.writable) box.innerHTML += '<div class="tip err show" style="margin-top:8px;">⚠️ 且当前数据目录<strong>不可写</strong>，安装会失败，请先修正目录权限。</div>';
+    ackWrap.style.display = 'block';
+    _storageOk = document.getElementById('storage-ack').checked;   // 回到此页时保留勾选态
+  }
+  nextBtn.disabled = !_storageOk;
+  nextBtn.style.opacity = _storageOk ? '' : '.5';
+  nextBtn.style.cursor = _storageOk ? '' : 'not-allowed';
+}
+function onStorageAck() {
+  _storageOk = document.getElementById('storage-ack').checked;
+  const nextBtn = document.getElementById('storage-next');
+  nextBtn.disabled = !_storageOk;
+  nextBtn.style.opacity = _storageOk ? '' : '.5';
+  nextBtn.style.cursor = _storageOk ? '' : 'not-allowed';
+}
+function startWizard() {
+  if (!_storageOk) return;
+  document.getElementById('step-storage').style.display = 'none';
+  document.getElementById('step-1').style.display = '';
+  currentStep = 1;
+  updateStepBar(1);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function backToStorage() {
+  document.getElementById('step-' + currentStep).style.display = 'none';
+  document.getElementById('step-storage').style.display = '';
+  storageStepBar();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function showTip(n, type, msg) {
@@ -740,6 +863,7 @@ function genSecret(id) {
 
 // ── 自动填充 Base URL ──
 document.addEventListener('DOMContentLoaded', () => {
+  loadStorageInfo();   // 第 1 步：数据存储持久化自检
   const buInput = document.getElementById('base-url');
   if (buInput && !buInput.value) {
     buInput.value = window.location.origin;

@@ -108,6 +108,32 @@ router.post('/check-email', (req, res) => {
   res.json({ exists });
 });
 
+// ── GET /setup/storage-info → 数据存储持久化自检（安装向导第 1 步）──
+// 由于 DB_PATH 必须在打开数据库之前确定（见 db.js，环境变量链先于一切），安装向导无法在运行中
+// 把库搬到持久盘；它能做的是：如实暴露当前库路径 + 是否显式设过 DB_PATH，并在看起来非持久时
+// 硬提醒用户「先挂持久盘 + 设 DB_PATH + 重启，再继续」，避免配置完后一重启全丢且不可恢复。
+router.get('/storage-info', (req, res) => {
+  if (isSetupDone()) return res.status(403).json({ error: '已完成安装' });
+  let writable = false, free_mb = null;
+  try {
+    const probe = path.join(DATA_DIR, '.setup-write-probe');
+    fs.writeFileSync(probe, 'ok'); fs.unlinkSync(probe); writable = true;
+  } catch (_) { writable = false; }
+  try { const st = fs.statfsSync ? fs.statfsSync(DATA_DIR) : null; if (st) free_mb = Math.round(st.bavail * st.bsize / 1048576); } catch (_) {}
+  // 判定「看起来持久」：显式设过 DB_PATH 即视为用户有意指向挂载卷（容器平台上唯一可靠的持久化信号）。
+  // 没设 = 落在仓库内默认 data/ 目录，在 Zeabur 等容器上重启/重部署即清空 → 非持久。
+  const dbPathSet = !!(process.env.DB_PATH && String(process.env.DB_PATH).trim());
+  res.json({
+    success: true,
+    db_file: DB_FILE,
+    data_dir: DATA_DIR,
+    db_path_set: dbPathSet,
+    writable,
+    free_mb,
+    looks_persistent: dbPathSet,   // 诚实信号：仅凭「是否显式设了 DB_PATH」判断，容器内无法真正探测卷挂载
+  });
+});
+
 // ── POST /setup/complete → 提交向导，完成安装 ──
 router.post('/complete', async (req, res) => {
   if (isSetupDone()) return res.status(403).json({ error: '系统已完成安装，无法重复执行' });
