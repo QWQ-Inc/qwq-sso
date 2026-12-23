@@ -6,7 +6,7 @@
 
 ## 项目是什么
 
-**QWQ SSO** — 统一登录系统，当前版本 **v3.5.157**。
+**QWQ SSO** — 统一登录系统，当前版本 **v3.5.158**。
 
 - 部署地址：`https://qwqsso.zeabur.app`（Zeabur 托管）
 - GitHub：`https://github.com/QWQ-Inc/qwq-sso`（远端仓库已从 `uesrbai/qwq-sso` 迁移至此，v3.4.21.1）
@@ -446,6 +446,20 @@ v3.3.0 之前**只有前者**，所以"第三方登录"实际上是"第三方读
 - ⚠️ **云端会话推不了 tag**（git 代理对 `refs/tags/*` 返回 403，只能推分支）。GITHUB_TOKEN 也不能给「workflow 文件与 main 不同」的提交建引用（没有 workflows 权限）。办法：发版提交推到 main 后，手动运行 **Actions → Backfill tags**（`.github/workflows/backfill-tags.yml`，workflow_dispatch，可用 GitHub MCP `actions_run_trigger` 触发）——按提交标题 `vX.Y.Z:` 找缺 tag 的版本：最新版打在 main HEAD；旧版本打在「该版本代码 + 当前 `.github/workflows`」的快照提交上（代码与原提交完全一致），并按 CHANGELOG 建 Release。v3.5.24~v3.5.37 就是这样补上的。所以发版提交标题必须保持 `vX.Y.Z: 描述` 格式。
 
 ---
+
+## v3.5.158
+
+**站点配置补齐①:Passkey 全站开关(端到端,安装向导 + 管理端)（用户反馈）**
+
+承接 v3.5.157 站点配置缺失批。用户确认:超管 2FA 恢复码、Passkey(全站开关 + 安装时注册)、登录方式细配,补在安装向导 + 管理端(初始账号配额用户跳过、不做)。本版先做 Passkey 全站开关。
+
+- 新 env `PASSKEY_ENABLED`(默认开,未设=开,存量不受影响)。关则登录页按钮隐藏 + 账号设定卡隐藏 + **后端拒绝** Passkey 注册/登录;已绑凭据保留。
+- api.js:`passkeyEnabled()=!_featOff(PASSKEY_ENABLED)` + `router.passkeyEnabled`(供 passkey.js 懒 require 防循环);`/api/public/auth-policy` 与 `/user/me` 各多回 `passkey_enabled`。
+- passkey.js:`requirePasskeyOn` 守卫加到 4 路由(register-options/verify、login-options/verify),关则 403。
+- 安装向导 step3 加 Passkey 勾选(默认勾);`/setup/complete` 写 `PASSKEY_ENABLED`。管理端系统配置「注册与改密」组加 `PASSKEY_ENABLED`(ENV_TOGGLES defaultOn=true);init.js ENV_KEYS 同步。
+- login.html initAuthPolicy 读 passkey_enabled→`_passkeySiteOn` 隐藏按钮;dashboard `loadPasskeyCard` 在 `ME.passkey_enabled===false` 整卡隐藏。
+- ⚠️ 测试:_featOff 默认开 6 项;node --check 四文件;三页内联 JS 0 错误;dev 浏览器实测(安装向导 Passkey 项默认勾、login 关则按钮隐藏、系统配置 envrow-PASSKEY_ENABLED 默认开开关)。
+- **后续 v2b**:安装时给超管开 2FA + 发恢复码 + 可选注册 Passkey(WebAuthn RP ID 须与最终域名一致)。
 
 ## v3.5.157
 

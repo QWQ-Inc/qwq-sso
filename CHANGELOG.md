@@ -4,6 +4,21 @@
 > 推送 tag 时 `.github/workflows/release.yml` 会自动在 GitHub 为该 tag 建 Release，
 > 并把这里对应版本的小节作为 Release 说明。详尽的架构/踩坑说明见 `CLAUDE.md`。
 
+## v3.5.158
+
+**站点配置补齐 第一步:Passkey 全站开关(端到端,补在安装向导 + 管理端系统配置)（用户反馈）**
+
+承接 v3.5.157 的站点配置缺失批。用户确认缺的几项:超管 2FA 恢复码、Passkey(全站开关 + 安装时给超管注册)、开放登录方式细配,补在安装向导和管理端两处(初始账号配额用户跳过、不做)。本版先做 **Passkey 全站开关**(最干净、可端到端验)。
+
+- **语义**:新环境变量 `PASSKEY_ENABLED`,默认开(未设 = 开,存量部署行为不变)。关掉后登录页「用 Passkey 登录」按钮隐藏、账号设定里 Passkey 卡整卡隐藏,**后端一律拒绝** Passkey 的注册 / 登录请求(不只是前端隐藏按钮);已绑定凭据保留,重新开启即可继续用。
+- **后端(api.js)**:`passkeyEnabled()=!_featOff(PASSKEY_ENABLED)`(复用注册开关那套 off 词表),挂 `router.passkeyEnabled` 供 passkey.js 懒 require(避免循环依赖)。`/api/public/auth-policy` 多回 `passkey_enabled`;`/user/me` 多回 `passkey_enabled`。
+- **后端(passkey.js)**:`requirePasskeyOn` 守卫加到 4 条路由(register-options / register-verify / login-options / login-verify),关则 403「管理员已关闭 Passkey 登录」。
+- **安装向导**:step 3「账号登录方式」加 Passkey 勾选项(默认勾);`/setup/complete` 写 `PASSKEY_ENABLED`(未勾才存 '0')。
+- **管理端系统配置**:ENV_GROUPS 的「注册与改密」组加 `PASSKEY_ENABLED`(ENV_TOGGLES defaultOn=true → 渲染成默认开的开关);init.js ENV_KEYS 同步。
+- **前端(login.html / dashboard.html)**:initAuthPolicy 读 `passkey_enabled` → `window._passkeySiteOn`,关则隐藏按钮(show 处也加判断,兼容异步到达);账号设定 `loadPasskeyCard` 在 `ME.passkey_enabled===false` 时整卡隐藏。
+- ⚠️ 测试:`_featOff` 默认开逻辑 6 项全过(未设/1/on 开,off/0/关闭 关);`node --check` api/passkey/setup/init 通过;三页内联 JS 0 错误。dev 浏览器实测:安装向导 step3 Passkey 项存在且默认勾;login 在 auth-policy 返回 `passkey_enabled:false` 时按钮隐藏;系统配置 `envrow-PASSKEY_ENABLED` 渲染成默认开的开关。
+- **后续 v2b**:安装时给超管开 2FA + 发恢复码 + 可选注册 Passkey(恢复码那项;WebAuthn RP ID 需与最终域名一致的注意事项)。
+
 ## v3.5.157
 
 **安装向导重构 第一步:数据存储持久化前置 + 防数据丢失 + 步骤重排 + 弹窗响应式修复 + 动画（用户反馈）**

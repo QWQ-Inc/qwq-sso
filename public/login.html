@@ -1654,6 +1654,9 @@
     const pwReg = p.register_password_enabled !== undefined ? p.register_password_enabled : p.registration_enabled;
     if (!pwReg) { hide('mode-register-btn'); hide('aux-register'); hide('aux-register-dot'); }
     if (!p.password_reset_enabled) { hide('aux-forgot'); hide('aux-forgot-dot'); }
+    // 全站 Passkey 开关（v3.5.158）：关了就隐藏「用 Passkey 登录」按钮（后端也会拦）
+    window._passkeySiteOn = (p.passkey_enabled !== false);
+    if (!window._passkeySiteOn) hide('passkey-login-btn');
   }
   initAuthPolicy();
 
@@ -2174,8 +2177,8 @@
     const tfaToken = new URLSearchParams(location.search).get('tfa');
     if (tfaToken) show2faLogin(tfaToken);
 
-    // 浏览器支持 Passkey 才显示按钮
-    if (window.WebAuthnGlue && WebAuthnGlue.supported()) {
+    // 浏览器支持 Passkey 且全站未关闭才显示按钮（关闭时 initAuthPolicy 也会兜底隐藏）
+    if (window.WebAuthnGlue && WebAuthnGlue.supported() && window._passkeySiteOn !== false) {
       const pb = document.getElementById('passkey-login-btn');
       if (pb) pb.style.display = '';
     }

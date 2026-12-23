@@ -264,6 +264,8 @@ const registerCodeEnabled     = () => regChannelEnabled('REGISTER_CODE_ENABLED')
 const registerOauthEnabled    = () => regChannelEnabled('REGISTER_OAUTH_ENABLED');     // 三方 OAuth 遇全新身份自动建号
 const passwordChangeEnabled   = () => !_featOff(process.env.PASSWORD_CHANGE_ENABLED);
 const passwordResetEnabled    = () => !_featOff(process.env.PASSWORD_RESET_ENABLED);
+const passkeyEnabled          = () => !_featOff(process.env.PASSKEY_ENABLED);   // v3.5.158 全站 Passkey 登录开关（默认开）
+router.passkeyEnabled = passkeyEnabled;   // 供 passkey.js 懒 require 复用，避免循环依赖
 
 const genCode = () => String(Math.floor(100000 + Math.random() * 900000));
 
@@ -1591,6 +1593,7 @@ router.get('/public/auth-policy', (req, res) => {
     register_code_enabled: registerCodeEnabled(),           // 验证码自动建号
     register_oauth_enabled: registerOauthEnabled(),         // 三方登录自动建号
     password_reset_enabled: passwordResetEnabled(),
+    passkey_enabled: passkeyEnabled(),                       // 全站是否开放 Passkey 登录
   });
 });
 
@@ -3889,7 +3892,7 @@ router.get('/user/me', requireAuth, (req, res) => {
   const user = users.findById.get(req.user.uid);
   if (!user) return res.status(404).json({ error: '用户不存在' });
   const oauthBinds = oauth.findByUser.all(user.id);
-  res.json({ success: true, user: { ...safeUser(user), oauthBinds, has_password: !!user.password_hash }, memo_admin_level: memoAdminLevel(), kyc_user_delete: kycUserDeleteAllowed(), devices_self: devicesSelfEnabled(), password_change_enabled: passwordChangeEnabled(), limited_admin: !!limitedAdminOf(user), org_admin: !!(oauthSubjects.managedBy.all(user.id) || []).length, auto_checkin_system: autoCheckinEnabled() && shopCfg('checkin_enabled') !== '0' });
+  res.json({ success: true, user: { ...safeUser(user), oauthBinds, has_password: !!user.password_hash }, memo_admin_level: memoAdminLevel(), kyc_user_delete: kycUserDeleteAllowed(), devices_self: devicesSelfEnabled(), password_change_enabled: passwordChangeEnabled(), limited_admin: !!limitedAdminOf(user), org_admin: !!(oauthSubjects.managedBy.all(user.id) || []).length, auto_checkin_system: autoCheckinEnabled() && shopCfg('checkin_enabled') !== '0', passkey_enabled: passkeyEnabled() });
 });
 
 router.post('/user/profile', requireAuth, noPublic, (req, res) => {

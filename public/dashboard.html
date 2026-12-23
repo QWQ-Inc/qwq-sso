@@ -4960,6 +4960,10 @@ async function regen2faRecovery() {
 async function loadPasskeyCard() {
   const body = document.getElementById('passkey-body');
   if (!body) return;
+  // 全站 Passkey 开关（v3.5.158）：管理员关了就整卡隐藏（后端也会拒绝绑定）
+  const card = document.getElementById('passkey-card');
+  if (ME && ME.passkey_enabled === false) { if (card) card.style.display = 'none'; return; }
+  if (card) card.style.display = '';
   if (_IS_DEV) { body.innerHTML = '<div style="color:var(--txd);font-size:12px;padding:10px;">演示模式不支持 Passkey，请在真实环境体验。</div>'; return; }
   if (!window.WebAuthnGlue || !WebAuthnGlue.supported()) {
     body.innerHTML = '<div style="color:var(--txd);font-size:12px;padding:10px;">当前浏览器不支持 Passkey（需较新的浏览器 + HTTPS）。</div>';
@@ -13814,6 +13818,7 @@ const ENV_GROUPS = [
       { key: 'REGISTER_OAUTH_ENABLED',    label: '· 三方登录自动建号',   desc: '微信 / 企业微信 / 飞书等三方登录时，遇到全新身份自动建号。关闭后仅已绑定 / 已同步的人能三方登录。⚠️ 关掉会拦住新员工首次三方登录，自建号场景请保持开启或先走通讯录同步。', required: false, secret: false, placeholder: 'on（默认开）', value: '' },
       { key: 'PASSWORD_CHANGE_ENABLED',   label: '允许自助改密', desc: '关闭后：用户端「账号设定 → 重置登录密码」不可用。管理员仍可在用户详情里「重置密码」。', required: false, secret: false, placeholder: 'on（默认开）', value: '' },
       { key: 'PASSWORD_RESET_ENABLED',    label: '允许忘记密码', desc: '关闭后：登录页「忘记密码」入口隐藏且后端拒绝。适合只允许管理员代为重置密码的场景。', required: false, secret: false, placeholder: 'on（默认开）', value: '' },
+      { key: 'PASSKEY_ENABLED',           label: '允许 Passkey 登录', desc: '关闭后：登录页「用 Passkey 登录」按钮隐藏、账号设定里不再显示绑定入口，后端一律拒绝 Passkey 的注册 / 登录请求。已绑定的凭据保留，重新开启即可继续用。', required: false, secret: false, placeholder: 'on（默认开）', value: '' },
     ]
   },
   {
@@ -13975,6 +13980,7 @@ const ENV_TOGGLES = {
   REGISTER_OAUTH_ENABLED:    { defaultOn: true },
   PASSWORD_CHANGE_ENABLED:   { defaultOn: true },
   PASSWORD_RESET_ENABLED:    { defaultOn: true },
+  PASSKEY_ENABLED:           { defaultOn: true },
   DEVICES_SELF_ENABLED:      { defaultOn: true },
   LOGINDATE_EXPORT:          { defaultOn: true },
   WATERMARK_ENABLED:         { defaultOn: false },

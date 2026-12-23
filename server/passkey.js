@@ -63,7 +63,16 @@ function blockPublic(req, res, next) {
   next();
 }
 
-router.post('/register-options', requireAuth, blockPublic, async (req, res) => {
+// 全站 Passkey 开关（v3.5.158）：管理员在系统配置里关掉后，服务端一律拒绝，不只是前端隐藏按钮。
+// 懒 require ./api 的 passkeyEnabled（默认开；未配 PASSKEY_ENABLED 时为 true，存量不受影响）。
+function requirePasskeyOn(req, res, next) {
+  let on = true;
+  try { const f = require('./api').passkeyEnabled; if (typeof f === 'function') on = f(); } catch (_) {}
+  if (!on) return res.status(403).json({ error: '管理员已关闭 Passkey 登录' });
+  next();
+}
+
+router.post('/register-options', requireAuth, blockPublic, requirePasskeyOn, async (req, res) => {
   const user = users.findById.get(req.user.uid);
   if (!user) return res.status(401).json({ error: '用户不存在' });
   const { rpID, rpName } = rpConfig(req);
@@ -83,7 +92,7 @@ router.post('/register-options', requireAuth, blockPublic, async (req, res) => {
   res.json(options);
 });
 
-router.post('/register-verify', requireAuth, blockPublic, async (req, res) => {
+router.post('/register-verify', requireAuth, blockPublic, requirePasskeyOn, async (req, res) => {
   const { rpID, origin } = rpConfig(req);
   // 浏览器签的那串 challenge 必须是「本用户」刚在 /register-options 领到的（存库，无 session 依赖）
   let usedChallenge = null;
@@ -120,7 +129,7 @@ router.post('/register-verify', requireAuth, blockPublic, async (req, res) => {
 });
 
 // ── 登录（无密码，无需先登录）──
-router.post('/login-options', async (req, res) => {
+router.post('/login-options', requirePasskeyOn, async (req, res) => {
   const { rpID } = rpConfig(req);
   const options = await generateAuthenticationOptions({ rpID, userVerification: 'preferred' });
   try { webauthnChallenges.purge.run(); } catch (_) {}
@@ -128,7 +137,7 @@ router.post('/login-options', async (req, res) => {
   res.json(options);
 });
 
-router.post('/login-verify', async (req, res) => {
+router.post('/login-verify', requirePasskeyOn, async (req, res) => {
   const resp = req.body.credential;
   if (!resp || !resp.id) return res.status(400).json({ error: '无效的 Passkey 响应' });
 

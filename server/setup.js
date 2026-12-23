@@ -212,6 +212,7 @@ router.post('/complete', async (req, res) => {
       FEATURE_KYC:     feat.kyc     ? '1' : '0',
       FEATURE_SHOP:    feat.shop    ? '1' : '0',
       FEATURE_API:     feat.api     ? '1' : '0',
+      PASSKEY_ENABLED: feat.passkey === false ? '0' : '1',   // v3.5.158 全站 Passkey 登录（默认开，未勾才关）
     };
     Object.entries(featureVars).forEach(([k, v]) => env.set.run(k, v));
 

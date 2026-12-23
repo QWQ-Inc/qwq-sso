@@ -421,6 +421,12 @@ html,body{overflow-x:hidden;}              /* 窄屏兜底，杜绝整页横向�
             <div class="feat-icon">📱</div>
             <div class="feat-info"><div class="feat-name">短信验证码</div><div class="feat-desc">需配置短信服务商</div></div>
           </label>
+          <label class="feat-item checked" onclick="toggleFeat(this)">
+            <input type="checkbox" name="feat" value="passkey" checked/>
+            <div class="feat-check"></div>
+            <div class="feat-icon">🔑</div>
+            <div class="feat-info"><div class="feat-name">Passkey</div><div class="feat-desc">指纹 / 面容 / 安全密钥，无密码登录</div></div>
+          </label>
           <label class="feat-item" onclick="toggleFeat(this)">
             <input type="checkbox" name="feat" value="wechat"/>
             <div class="feat-check"></div>
