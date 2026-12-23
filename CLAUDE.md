@@ -6,7 +6,7 @@
 
 ## 项目是什么
 
-**QWQ SSO** — 统一登录系统，当前版本 **v3.5.150**。
+**QWQ SSO** — 统一登录系统，当前版本 **v3.5.151**。
 
 - 部署地址：`https://qwqsso.zeabur.app`（Zeabur 托管）
 - GitHub：`https://github.com/QWQ-Inc/qwq-sso`（远端仓库已从 `uesrbai/qwq-sso` 迁移至此，v3.4.21.1）
@@ -446,6 +446,17 @@ v3.3.0 之前**只有前者**，所以"第三方登录"实际上是"第三方读
 - ⚠️ **云端会话推不了 tag**（git 代理对 `refs/tags/*` 返回 403，只能推分支）。GITHUB_TOKEN 也不能给「workflow 文件与 main 不同」的提交建引用（没有 workflows 权限）。办法：发版提交推到 main 后，手动运行 **Actions → Backfill tags**（`.github/workflows/backfill-tags.yml`，workflow_dispatch，可用 GitHub MCP `actions_run_trigger` 触发）——按提交标题 `vX.Y.Z:` 找缺 tag 的版本：最新版打在 main HEAD；旧版本打在「该版本代码 + 当前 `.github/workflows`」的快照提交上（代码与原提交完全一致），并按 CHANGELOG 建 Release。v3.5.24~v3.5.37 就是这样补上的。所以发版提交标题必须保持 `vX.Y.Z: 描述` 格式。
 
 ---
+
+## v3.5.151
+
+**配色:浅色面从"浅绿灰"改成"清爽绿"中间档(用户反馈:现在的配色和早些时候相比总感觉怪怪的)**
+
+纯前端(dashboard.html + setup.html 的 :root token)。主色绿 `--ac:#5A8A00` 和主按钮一直没变;真正"怪"的是**次级面色/底色**——早期 hover/选中/输入底色/徽章是鲜亮的青柠绿 `#ECFFAF`(v3.5.109 嫌刺眼调成浅绿灰 `#EEF1E8`),褪成"灰扑扑的绿",既不干净白也不明确绿。给用户渲染了 A(早期青柠绿)/B(当前灰绿)/C(清爽绿中间档)/D(更淡) 四套色板对比(每套套在真实控制台切片:侧栏选中/卡片/主次按钮/聚焦输入/表格行/徽章),**用户选 C**。
+
+- `--sf2:#EEF1E8 → #F0F7DC`、`--sf3:#F3F5EE → #F5FAE6`、`--sf4:#F8F9F4 → #F9FCEF`、`--ac3:#E9F0D6 → #DFEEBF`。有绿身份但不扎眼。
+- dashboard + setup 共用这套 token,一起改;**login.html 是另一套明暗双主题模型**(用 `--left-bg`/`--accent-glow`,不涉及这几个 token)不动;**清新(se)皮肤**(v3.5.137)有自己的配色、作用域 `html[data-skin="se"]` 隔离,不碰。
+- ⚠️ 测试:dev 浏览器实测(静态服务 public/ + 演示超管)——侧栏选中项/徽章/统计卡/实名卡均为清爽绿、干净不脏不刺眼、无回归;控制台仅既有 `renderUserDeletionSection`/`renderUserSiblings` 的 dev-mock 缺口报错,与本版无关。
+- ⚠️ 这是"三块(配色/UI细化/动画)分版本逐个做"的**第一块**;接下来 UI 细化、再动画。见 [[ui-design-preference]]。
 
 ## v3.5.150 英文翻译补全（网页端 + iOS 英文字典从 ~600 扩到 2723+）（用户反馈：没翻译完整）
 
