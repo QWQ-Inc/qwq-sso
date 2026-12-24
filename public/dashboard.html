@@ -276,6 +276,19 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC'
   .topbar{padding:0 14px;}
   /* 宽内容（表格/图表等）横向可滚，不再被压扁 */
   .content table{display:block;overflow-x:auto;white-space:nowrap;}
+  /* 统计 / 应用 / 商城 卡片：窄屏改两列，不再 3~4 列挤裁 */
+  .stat-grid,.app-grid,.shop-grid{grid-template-columns:repeat(2,1fr);}
+  /* 卡片头：允许换行，标题不被压成竖字；操作组整组换到下一行并铺满 */
+  .card-header{flex-wrap:wrap;}
+  .card-header > div{flex-wrap:wrap;}
+  #adm-user-search{width:100%!important;flex:1 1 140px;}
+  /* 账号详情等 列表+详情 两栏：窄屏上下堆叠，列表不再 sticky 占死高度 */
+  .detail-grid{grid-template-columns:1fr;}
+  .detail-list{position:static;max-height:46vh;min-height:0;border-right:none;border-bottom:1px solid var(--bd);}
+}
+/* 很窄（手机竖屏）：统计卡单列，避免数字被截 */
+@media (max-width:420px){
+  .stat-grid{grid-template-columns:1fr;}
 }
 .modal h3{font-size:18px;font-weight:700;margin-bottom:8px;}
 .modal p{font-size:13px;color:var(--txm);margin-bottom:20px;}

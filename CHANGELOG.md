@@ -4,6 +4,15 @@
 > 推送 tag 时 `.github/workflows/release.yml` 会自动在 GitHub 为该 tag 建 Release，
 > 并把这里对应版本的小节作为 Release 说明。详尽的架构/踩坑说明见 `CLAUDE.md`。
 
+## v3.5.160 手机网页端适配:补齐 dashboard 窄屏断点（用户反馈:手机适配没做完）
+
+纯前端(dashboard.html,仅 `@media` 内新增规则)。375px 真机视口逐页排查:dashboard 日常页有真问题;pass/authorize/login-success 等手机为主的公开页实测已 OK,未改。
+
+- 🐛 根因:既有 `@media(max-width:900px)` 只做了侧栏抽屉 + 表格横滚,漏了固定多列 grid 与卡片头。窄屏下 `.stat-grid`(4 列)第 4 张卡被裁;`.detail-grid`(`200px 1fr`)不堆叠 → 「账号详情」标题竖成单字、搜索框被裁、详情面板挤右侧;`.app-grid`/`.shop-grid`(3 列)也挤。
+- 修(都在 `@media(max-width:900px)` 内,桌面不受影响):`.stat-grid,.app-grid,.shop-grid` → `repeat(2,1fr)`;`.card-header{flex-wrap:wrap}` + `.card-header>div{flex-wrap:wrap}` + `#adm-user-search{width:100%!important;flex:1 1 140px}`(标题不再竖字、操作组换行铺满);`.detail-grid` → 单列堆叠 + `.detail-list{position:static;max-height:46vh;min-height:0;border-right:none;border-bottom:1px solid var(--bd)}`。新增 `@media(max-width:420px){.stat-grid{grid-template-columns:1fr}}` 手机竖屏统计卡单列。
+- 规则作用于全站(所有卡片头、多个管理页两栏),一处补多页受益;弹窗窄屏宽度早有 `.modal{width:calc(100vw-28px)}` 兜底,实测新建用户弹窗 347px 居中无溢出。
+- 测试:375px 实测——统计卡 ≤420 单列数字不裁、≤900 两列;账号详情标题横排 + 两栏堆叠;弹窗居中;全程 overflowX:false;内联 JS 4 块解析 0 错误。
+
 ## v3.5.159
 
 **站点配置补齐 第二步:安装时超管安全加固（开 2FA + 发恢复码 + 可选加 Passkey）（用户反馈）**
