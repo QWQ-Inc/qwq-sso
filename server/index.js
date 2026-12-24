@@ -62,7 +62,16 @@ const PORT = process.env.PORT || 11451;   // 平台一般会注入 PORT；自托
 
 // Zeabur 等平台在反向代理后面：信任代理，让 req.protocol/req.ip 反映真实值
 // （Passkey 的 origin 校验依赖正确的 https 协议判断）
-app.set('trust proxy', true);
+// ⚠️ 安全（v3.5.163）：原先设 `true`（信任全部跳数）会让 req.ip 取自客户端可控的
+// X-Forwarded-For 最左项 → API Key 可信 IP 白名单、组织登录 IP 策略可被伪造头绕过。
+// 改为确切代理跳数，默认 1（Zeabur 等单层反代）。若前面还套了 Cloudflare 等多层，
+// 用 env TRUST_PROXY_HOPS 调（如 =2）。设错的后果是 req.ip 认错（IP 白名单可能误拦合法
+// 来源，属 fail-closed，不会变成可绕过），按部署实际拓扑调一次即可。
+const trustProxyHops = (() => {
+  const n = parseInt(process.env.TRUST_PROXY_HOPS, 10);
+  return Number.isFinite(n) && n >= 0 ? n : 1;
+})();
+app.set('trust proxy', trustProxyHops);
 
 // ── 基础中间件 ──
 app.use(cors({ origin: process.env.CORS_ORIGIN || '*', credentials: true }));
@@ -165,7 +174,7 @@ function buildFooterHtml() {
     : '';
 
   // 版本信息点击跳转 GitHub（不可修改）
-  const versionLink = `<a href="https://github.com/QWQ-Inc/qwq-sso" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;opacity:.7;">Powered by QWQ SSO v3.5.162</a>`;
+  const versionLink = `<a href="https://github.com/QWQ-Inc/qwq-sso" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;opacity:.7;">Powered by QWQ SSO v3.5.163</a>`;
 
   return `<footer style="text-align:center;padding:20px 20px 8px;margin-top:24px;font-size:11px;color:rgba(0,0,0,.38);border-top:1px solid rgba(0,0,0,.07);line-height:1.9;user-select:none;">
   <div style="font-weight:500;">${copyright}</div>${infoLine}
