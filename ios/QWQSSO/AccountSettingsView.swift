@@ -9,6 +9,7 @@ struct AccountSettingsView: View {
     @State private var recoveryLeft = 0
     @State private var showDisable = false
     @State private var disableCode = ""
+    @State private var passkeySiteOn = true
     @State private var err: String?
 
     var body: some View {
@@ -58,14 +59,17 @@ struct AccountSettingsView: View {
             }
 
             Section(L("其它")) {
-                Button { openAuthedWeb(base: state.baseURL, token: state.token, path: "/dashboard.html") } label: { Label(L("Passkey / 更多设置（浏览器打开）"), systemImage: "key") }
-                Text(L("Passkey 绑定、绑定第三方账号等在浏览器里完成（Passkey 需真 Safari）。")).font(.caption2).foregroundColor(.secondary)
+                Button { openAuthedWeb(base: state.baseURL, token: state.token, path: "/dashboard.html") } label: {
+                    Label(passkeySiteOn ? L("Passkey / 更多设置（浏览器打开）") : L("更多设置（浏览器打开）"), systemImage: "key")
+                }
+                Text(passkeySiteOn ? L("Passkey 绑定、绑定第三方账号等在浏览器里完成（Passkey 需真 Safari）。") : L("绑定第三方账号等在浏览器里完成。本站已关闭 Passkey 登录。"))
+                    .font(.caption2).foregroundColor(.secondary)
             }
 
             if let err = err { Text(err).foregroundColor(.red).font(.footnote) }
         }
         .navigationTitle(L("账号设定"))
-        .task { await loadTwofa() }
+        .task { await loadTwofa(); await loadPolicy() }
         .alert(L("关闭两步验证"), isPresented: $showDisable) {
             TextField(L("动态验证码"), text: $disableCode).keyboardType(.numberPad)
             Button(L("确认关闭"), role: .destructive) { doDisable() }
@@ -76,6 +80,12 @@ struct AccountSettingsView: View {
     private func loadTwofa() async {
         if let s = try? await state.api().twofaStatus(token: state.token) {
             await MainActor.run { twofaEnabled = s.enabled; appEnabled = s.appEnabled; realtimeEnabled = s.realtimeEnabled; recoveryLeft = s.recoveryLeft }
+        }
+    }
+    /// 读取全站 Passkey 开关（v3.5.161：关了则账号设定不再提 Passkey）
+    private func loadPolicy() async {
+        if let u = try? await state.api().meUser(token: state.token) {
+            await MainActor.run { passkeySiteOn = (u["passkey_enabled"] as? Bool) ?? true }
         }
     }
     private func setApp2fa(_ v: Bool) {

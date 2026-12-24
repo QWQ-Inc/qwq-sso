@@ -4,6 +4,15 @@
 > 推送 tag 时 `.github/workflows/release.yml` 会自动在 GitHub 为该 tag 建 Release，
 > 并把这里对应版本的小节作为 Release 说明。详尽的架构/踩坑说明见 `CLAUDE.md`。
 
+## v3.5.161 iOS App 跟进两项 web 功能:用户级自动签到开关 + 尊重 Passkey 全站开关（用户反馈:iOS 端也要继续改）
+
+iOS 原生 App(ios/)。承接 web 侧 v3.5.156(用户级自动签到开关)与 v3.5.158(Passkey 全站开关),把这两项补进 iOS——这俩是 web 已有、iOS 缺的用户可见功能。逐页在 375px 真机视口排查过:pass/authorize/login-success 等手机为主的公开页已 OK。
+
+- **用户级自动签到开关(HomeTab)**:`/user/me` 本就下发 `auto_checkin_system`(系统开了自动签且签到功能开)与 `auto_checkin_off`(本人是否关)。HomeTabView 签到按钮下加 Toggle「登录系统或使用应用时自动签到」,**仅 `auto_checkin_system` 为真时显示**;勾=开(`auto_checkin_off=false`),翻转调新端点 `POST /api/user/auto-checkin {off}`(APIClient.setAutoCheckin),乐观更新 + 失败回滚。⚠️ `auto_checkin_off` 是 DB INTEGER 0/1,JSON 里是数字,Swift 侧按 `as? Int` 读(Bool 兜底)。
+- **尊重 Passkey 全站开关(AccountSettings)**:读 `meUser` 的 `passkey_enabled`;关了则「其它」区不再提 Passkey(标签「Passkey / 更多设置」→「更多设置」、脚注改「本站已关闭 Passkey 登录」)。登录流本就间接尊重——LoginView 的 Passkey 走系统 Safari 的 `/login.html?native=1`,网页端(v3.5.158)已隐藏 Passkey 按钮,故登录入口无需改。
+- 新英文词条 3 条补进 `LocalizationIOS.swift`(EN_IOS),繁體运行时逐字转、无需字典。
+- ⚠️ 本机 Windows 无 Swift 工具链,靠 GitHub Actions(macos-15)云编译验证;真机交互需装包确认。静态保障:EN_IOS 376 条 0 重复键、3 新键各 1 次、4 改动文件 U+FFFD 0 且括号净零。
+
 ## v3.5.160 手机网页端适配:补齐 dashboard 窄屏断点（用户反馈:手机适配没做完）
 
 纯前端(dashboard.html,仅 `@media` 内新增规则)。375px 真机视口逐页排查:dashboard 日常页有真问题;pass/authorize/login-success 等手机为主的公开页实测已 OK,未改。

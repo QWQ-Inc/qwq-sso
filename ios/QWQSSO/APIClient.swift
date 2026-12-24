@@ -317,6 +317,11 @@ final class APIClient {
         let j = try await postJSON("/api/user/2fa/app", body: ["enable": enable], token: token)
         return (j["app_enabled"] as? Bool) ?? enable
     }
+    /// 用户级自动签到开关（off=true 表示本人关闭自动签到，v3.5.161）
+    func setAutoCheckin(off: Bool, token: String) async throws -> Bool {
+        let j = try await postJSON("/api/user/auto-checkin", body: ["off": off], token: token)
+        return (j["auto_checkin_off"] as? Bool) ?? off
+    }
     func pendingApprovals(token: String) async throws -> [[String: Any]] {
         let j = try await getJSON("/api/user/2fa/approvals", token: token)
         return (j["approvals"] as? [[String: Any]]) ?? []

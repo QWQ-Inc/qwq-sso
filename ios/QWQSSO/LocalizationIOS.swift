@@ -426,4 +426,8 @@ let EN_IOS: [String: String] = [
     "分组": "Group",
     "核验未通过": "Verification failed",
     "网页": "Web",
+    // —— v3.5.161 自动签到用户开关 / Passkey 全站开关 ——
+    "登录系统或使用应用时自动签到": "Auto check-in when I sign in or use an app",
+    "更多设置（浏览器打开）": "More settings (open in browser)",
+    "绑定第三方账号等在浏览器里完成。本站已关闭 Passkey 登录。": "Link third-party accounts in the browser. Passkey login is disabled for this site.",
 ]

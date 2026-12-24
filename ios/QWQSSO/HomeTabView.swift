@@ -10,6 +10,8 @@ struct HomeTabView: View {
     @State private var msg: String?
     @State private var pending: [[String: Any]] = []
     @State private var openAnn: AnnouncementRef?
+    @State private var autoCheckinSystem = false
+    @State private var autoCheckinOff = false
 
     var body: some View {
         NavigationStack {
@@ -52,6 +54,14 @@ struct HomeTabView: View {
                         .foregroundColor(.white).cornerRadius(10)
                     }
                     .disabled(loading || checkedInToday)
+
+                    // 用户级自动签到开关（仅当系统开了自动签到时显示，v3.5.161）
+                    if autoCheckinSystem {
+                        Toggle(isOn: Binding(get: { !autoCheckinOff }, set: { on in toggleAuto(on) })) {
+                            Text(L("登录系统或使用应用时自动签到")).font(.footnote).foregroundColor(.secondary)
+                        }
+                        .padding(.horizontal, 2)
+                    }
 
                     if let msg = msg {
                         Text(msg).font(.footnote).foregroundColor(.secondary)
@@ -118,9 +128,26 @@ struct HomeTabView: View {
                 points = (u["points"] as? Int) ?? 0
                 streak = (u["checkin_streak"] as? Int) ?? 0
                 checkedInToday = HomeTabView.isSameDay(u["last_checkin"] as? String)
+                autoCheckinSystem = (u["auto_checkin_system"] as? Bool) ?? false
+                let offVal = (u["auto_checkin_off"] as? Int) ?? (((u["auto_checkin_off"] as? Bool) == true) ? 1 : 0)
+                autoCheckinOff = offVal != 0
             }
         } catch {}
         await loadAnnouncements()
+    }
+
+    /// 翻转用户级自动签到（乐观更新 + 失败回滚）
+    private func toggleAuto(_ on: Bool) {
+        let newOff = !on
+        autoCheckinOff = newOff
+        Task {
+            do {
+                let r = try await state.api().setAutoCheckin(off: newOff, token: state.token)
+                await MainActor.run { autoCheckinOff = r }
+            } catch {
+                await MainActor.run { autoCheckinOff = !newOff; msg = error.localizedDescription }
+            }
+        }
     }
 
     private func loadAnnouncements() async {
