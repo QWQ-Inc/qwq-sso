@@ -4,6 +4,10 @@
 > 推送 tag 时 `.github/workflows/release.yml` 会自动在 GitHub 为该 tag 建 Release，
 > 并把这里对应版本的小节作为 Release 说明。详尽的架构/踩坑说明见 `CLAUDE.md`。
 
+## v3.5.162 安全加固:`/setup/reset` 重置安装状态改为 fail-safe 双闸（安全审查）
+
+🔒 安全加固(server/setup.js)。`/setup/reset`(重置安装状态,调试用)此前仅以 NODE_ENV 判定放行,在部分平台默认环境下保护不足。改为 fail-safe:**必须显式设 `ALLOW_SETUP_RESET=1` 且非生产环境**才放行,默认在任何环境都禁用;该变量为纯 env、不进管理端可编辑配置。`node --check` 通过。本轮核心鉴权面审计(JWT / requireAdmin 分级 / 组织管理员范围 / SCIM / OIDC / 开放 API)其余部分未见新问题。
+
 ## v3.5.161 iOS App 跟进两项 web 功能:用户级自动签到开关 + 尊重 Passkey 全站开关（用户反馈:iOS 端也要继续改）
 
 iOS 原生 App(ios/)。承接 web 侧 v3.5.156(用户级自动签到开关)与 v3.5.158(Passkey 全站开关),把这两项补进 iOS——这俩是 web 已有、iOS 缺的用户可见功能。逐页在 375px 真机视口排查过:pass/authorize/login-success 等手机为主的公开页已 OK。

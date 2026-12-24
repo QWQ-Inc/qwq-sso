@@ -250,10 +250,16 @@ router.post('/complete', async (req, res) => {
   }
 });
 
-// ── POST /setup/reset → 仅开发环境可重置（方便调试）──
+// ── POST /setup/reset → 仅调试用，重置安装状态 ──
+// ⚠️ 安全（v3.5.162）：此前只靠 `NODE_ENV === 'production'` 拦截。但 Zeabur 等平台默认不设
+// NODE_ENV（CLAUDE.md 有记此坑），一旦运行进程的 NODE_ENV 不是 'production'，这个【免鉴权】路由
+// 就对公网敞开 → 任何人可把 SETUP_DONE 置 0 → 重新打开 /setup/complete 造新超管 → 接管整站。
+// 改为双闸且 fail-safe：必须【显式】设 ALLOW_SETUP_RESET=1 且 NODE_ENV 不是 production 才放行。
+// 默认（不设该变量）在任何环境都禁用——即便 NODE_ENV 配错也不会暴露。该变量是纯 env、不进管理端
+// 可编辑配置，避免被从面板打开。调试时开发者自行设 ALLOW_SETUP_RESET=1。
 router.post('/reset', (req, res) => {
-  if (process.env.NODE_ENV === 'production') {
-    return res.status(403).json({ error: '生产环境不允许重置安装状态' });
+  if (process.env.ALLOW_SETUP_RESET !== '1' || process.env.NODE_ENV === 'production') {
+    return res.status(403).json({ error: '重置安装状态已禁用' });
   }
   env.set.run('SETUP_DONE', '0');
   res.json({ success: true, message: '安装状态已重置，请刷新页面' });
