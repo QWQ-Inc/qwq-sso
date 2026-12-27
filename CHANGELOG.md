@@ -4,6 +4,15 @@
 > 推送 tag 时 `.github/workflows/release.yml` 会自动在 GitHub 为该 tag 建 Release，
 > 并把这里对应版本的小节作为 Release 说明。详尽的架构/踩坑说明见 `CLAUDE.md`。
 
+## v3.5.164 嵌入式登录组件（embed.js）+ 点击劫持防护 + CORS 收紧
+
+第三方应用可把 QWQ SSO 登录**内嵌进自己页面**:一段 `<script src="…/embed.js">` + `<div data-qwq-login …>` 即渲染登录按钮,点击在**真实 SSO 域**弹窗或整页跳转完成登录,凭证始终在 SSO 域(防钓鱼、绕开第三方 Cookie 失效)。弹窗模式授权码经 `postMessage` 回传,targetOrigin 用已登记的 `redirect_uri` 来源(服务端校验,不可伪造)。
+- **显式开关 + 来源白名单**:应用须①勾选「允许嵌入登录组件」②填允许的网页来源,两者齐备才能嵌。`apps` 加 `embed_enabled` / `allowed_origins`(`safeOrigins` 只收合法 web 来源:仅 https,localhost/127 可 http;去重上限 20)。
+- 新公开接口 `GET /oauth/widget-config`(按应用来源白名单放行 + 回授 CORS);`/oauth/authorize` 与 `/oauth/consent` 增 `response_mode=web_message`,两处都服务端校验「已开嵌入 + redirect_uri 来源在白名单」,前端绕不过。authorize.html 在 web_message 下 postMessage 回传而非跳转。
+- **顺带安全加固**:全站补点击劫持防护(`X-Frame-Options: SAMEORIGIN` + CSP `frame-ancestors 'self'`;嵌入走 embed.js+弹窗、非 iframe,不受影响);修 `cors('*'+credentials:true)` 这一无效组合(配 `CORS_ORIGIN` 则按白名单带凭证,否则 `*` 不带凭证;widget-config 自行按应用白名单回授)。
+- 管理端应用新建 / 编辑表单加开关 + 来源白名单;接入凭据面板在开启时展示可复制的嵌入代码片段。
+- ⚠️ 测试:`node --check` 五文件 + dashboard/authorize 内联 JS 解析 0 错误;`safeOrigins`/`originAllowed`/`webMessageAllowed` 22 项单测全过;dev 浏览器实测组件渲染(拉 widget-config 注入品牌名)+ 点击构建的授权 URL 带 `response_mode=web_message`。真实跨域弹窗 + postMessage 链路本机无 express 未端到端跑,靠单测 + 逻辑审查(web_message 的两道服务端闸门 + targetOrigin 用已校验的 redirect_uri 来源)。
+
 ## v3.5.163 安全加固:`trust proxy` 从 `true` 改为确切代理跳数（默认 1，可调）
 
 🔒 安全加固(server/index.js)。`app.set('trust proxy', true)` 会让 `req.ip` 取自客户端可控的转发头,使基于来源 IP 的控制(API Key 可信 IP 白名单、组织登录 IP 策略)可信度不足。改为确切代理跳数,默认 `1`(Zeabur 等单层反代);前置多层(如 Cloudflare)可用 env `TRUST_PROXY_HOPS` 调(如 `=2`)。设错只会让 `req.ip` 认错(IP 白名单 fail-closed 误拦合法来源,不会变成可绕过),按部署拓扑调一次即可。`node --check` 通过。

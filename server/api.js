@@ -6811,6 +6811,27 @@ const safeRequiredScopes = v => {
 };
 // id_token 签名算法（v3.5.107）：只认 RS256 / HS256，其他一律 HS256
 const safeTokenAlg = v => (String(v || '').toUpperCase() === 'RS256' ? 'RS256' : 'HS256');
+// 允许嵌入的网页来源白名单（v3.5.164）：每项必须是合法 web 来源（scheme://host[:port]，无路径）。
+// 只放行 https，localhost / 127.0.0.1 / [::1] 允许 http（本地开发）。去重、最多 20 条。
+const safeOrigins = v => {
+  const arr = Array.isArray(v) ? v : String(v || '').split(/[\s,]+/);
+  const out = [];
+  for (const raw of arr) {
+    const s = String(raw || '').trim().replace(/\/$/, '');
+    if (!s) continue;
+    let u; try { u = new URL(s); } catch (_) { continue; }
+    if (u.pathname !== '/' && u.pathname !== '') continue;   // 不能带路径
+    if (u.search || u.hash || u.username || u.password) continue;
+    const host = u.hostname;
+    const isLocal = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host.endsWith('.localhost');
+    if (u.protocol === 'https:' || (u.protocol === 'http:' && isLocal)) {
+      const origin = u.origin;
+      if (!out.includes(origin)) out.push(origin);
+    }
+    if (out.length >= 20) break;
+  }
+  return out.join(',');
+};
 // OIDC 签名密钥（RS256）：查看当前 kid / 轮换（仅超级管理员；轮换后旧公钥在 JWKS 里再留 7 天）
 router.get('/admin/oidc/keys', requireAdmin(1), (req, res) => {
   const oidcKeys = require('./oidc-keys');
@@ -6841,6 +6862,8 @@ router.post('/admin/apps', requireAuth, (req, res) => {
   if (req.body.deprovision_url !== undefined) db.prepare('UPDATE apps SET deprovision_url=? WHERE id=?').run(safeLaunchUrl(req.body.deprovision_url), id);
   if (req.body.backchannel_logout_uri !== undefined) db.prepare('UPDATE apps SET backchannel_logout_uri=? WHERE id=?').run(safeLaunchUrl(req.body.backchannel_logout_uri), id);
   if (req.body.id_token_alg !== undefined) db.prepare('UPDATE apps SET id_token_alg=? WHERE id=?').run(safeTokenAlg(req.body.id_token_alg), id);
+  if (req.body.embed_enabled !== undefined) db.prepare('UPDATE apps SET embed_enabled=? WHERE id=?').run(req.body.embed_enabled ? 1 : 0, id);
+  if (req.body.allowed_origins !== undefined) db.prepare('UPDATE apps SET allowed_origins=? WHERE id=?').run(safeOrigins(req.body.allowed_origins), id);
   res.json({ success: true, app: apps.findById.get(id) });
 });
 // 重新生成 client_secret（密钥泄露时轮换；旧密钥立即失效）
@@ -6863,6 +6886,8 @@ router.patch('/admin/apps/:id', requireAuth, (req, res) => {
   if (req.body.handover_required !== undefined) db.prepare('UPDATE apps SET handover_required=? WHERE id=?').run(req.body.handover_required ? 1 : 0, app.id);
   if (req.body.backchannel_logout_uri !== undefined) db.prepare('UPDATE apps SET backchannel_logout_uri=? WHERE id=?').run(safeLaunchUrl(req.body.backchannel_logout_uri), app.id);
   if (req.body.id_token_alg !== undefined) db.prepare('UPDATE apps SET id_token_alg=? WHERE id=?').run(safeTokenAlg(req.body.id_token_alg), app.id);
+  if (req.body.embed_enabled !== undefined) db.prepare('UPDATE apps SET embed_enabled=? WHERE id=?').run(req.body.embed_enabled ? 1 : 0, app.id);
+  if (req.body.allowed_origins !== undefined) db.prepare('UPDATE apps SET allowed_origins=? WHERE id=?').run(safeOrigins(req.body.allowed_origins), app.id);
   res.json({ success: true, app: apps.findById.get(app.id) });
 });
 // 手动把「撤销某用户账号」推给某应用（SSO 主动控制）

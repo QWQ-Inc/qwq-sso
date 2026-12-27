@@ -147,6 +147,22 @@ function redirectAllowed(app, uri) {
     .includes(uri);
 }
 
+// 嵌入式登录组件（v3.5.164）：某网页来源是否在该应用的允许嵌入白名单内。
+function originAllowed(app, origin) {
+  if (!origin) return false;
+  const o = String(origin).trim().replace(/\/$/, '');
+  return String(app.allowed_origins || '')
+    .split(',').map(s => s.trim().replace(/\/$/, '')).filter(Boolean)
+    .includes(o);
+}
+// web_message 模式（弹窗回传授权码）的服务端闸门：必须显式开启嵌入，
+// 且 redirect_uri 的来源在白名单内（redirect_uri 本身已由 redirectAllowed 校验，是管理员登记值，不可伪造）。
+function webMessageAllowed(app, redirectUri) {
+  if (!app || !app.embed_enabled) return false;
+  let origin; try { origin = new URL(redirectUri).origin; } catch (_) { return false; }
+  return originAllowed(app, origin);
+}
+
 function baseUrl(req) {
   return (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
 }
@@ -204,7 +220,7 @@ router.get('/.well-known/jwks.json', sendJwks);
 // ──────────────────────────────────────────
 router.get('/oauth/authorize', (req, res) => {
   const { client_id, redirect_uri, response_type, state, nonce,
-          code_challenge, code_challenge_method, prompt } = req.query;
+          code_challenge, code_challenge_method, prompt, response_mode } = req.query;
 
   const app = client_id ? idp.findAppByClientId.get(client_id) : null;
   // client_id / redirect_uri 有问题时绝不能回跳（可能是钓鱼），直接显示错误
@@ -221,13 +237,18 @@ router.get('/oauth/authorize', (req, res) => {
   if (code_challenge && !['S256', 'plain'].includes(code_challenge_method || 'plain')) {
     return errBack(res, redirect_uri, state, 'invalid_request', 'code_challenge_method 不支持');
   }
+  // 弹窗嵌入模式（v3.5.164）：授权码经 postMessage 回传。必须显式开启嵌入 + redirect_uri 来源在白名单内。
+  const webMsg = response_mode === 'web_message';
+  if (webMsg && !webMessageAllowed(app, redirect_uri)) {
+    return errBack(res, redirect_uri, state, 'access_denied', '该应用未开启嵌入登录或来源未被允许');
+  }
 
   // 参数合法 → 交给同意页（静态页读 localStorage 里的 JWT 判断登录态）
   const q = new URLSearchParams({
     client_id, redirect_uri, scope: parseScope(req.query.scope).join(' '),
     state: state || '', nonce: nonce || '',
     code_challenge: code_challenge || '', code_challenge_method: code_challenge_method || '',
-    prompt: prompt || '',
+    prompt: prompt || '', response_mode: webMsg ? 'web_message' : '',
   });
   res.redirect(`/authorize.html?${q}`);
 });
@@ -237,6 +258,27 @@ router.get('/oauth/app-info', (req, res) => {
   const app = idp.findAppByClientId.get(req.query.client_id || '');
   if (!app || app.status !== 'enabled') return res.status(404).json({ error: '应用不存在或未启用' });
   res.json({ success: true, app: { name: app.name, icon: app.icon, icon_bg: app.icon_bg, icon_url: app.icon_url || '', description: app.description } });
+});
+
+// ── 嵌入式登录组件配置（v3.5.164）：embed.js 启动时拉取。公开、但按来源白名单放行 ──
+// 既做「是否允许该网页嵌入」的闸门（显式开关 + allowed_origins），又回授权端点 + 应用品牌。
+// 只给公开字段，绝不含 client_secret / 用户数据。CORS 只回授予给命中白名单的那个来源。
+router.get('/oauth/widget-config', (req, res) => {
+  const origin = req.get('Origin') || '';
+  res.set('Vary', 'Origin');
+  const app = idp.findAppByClientId.get(req.query.client_id || '');
+  if (!app || app.status !== 'enabled' || !app.embed_enabled || !originAllowed(app, origin.replace(/\/$/, ''))) {
+    // 不命中就不回 ACAO（浏览器拦掉跨域读），同时给出可读错误
+    return res.status(403).json({ error: '该应用未开启嵌入登录，或当前网页来源未被允许' });
+  }
+  res.set('Access-Control-Allow-Origin', origin);
+  res.json({
+    ok: true,
+    embed: true,
+    app: { name: app.name, icon: app.icon, icon_bg: app.icon_bg, icon_url: app.icon_url || '', description: app.description },
+    authorize_endpoint: baseUrl(req) + '/oauth/authorize',
+    scopes_supported: ALL_SCOPES,
+  });
 });
 
 // ── 同意页拉取展示信息（需要登录态）──
@@ -306,11 +348,15 @@ router.post('/oauth/reauth', requireAuth, (req, res) => {
 // ── 用户点「同意」：签发授权码 ──
 router.post('/oauth/consent', requireAuth, (req, res) => {
   const { client_id, redirect_uri, scope, state, nonce,
-          code_challenge, code_challenge_method, approve } = req.body;
+          code_challenge, code_challenge_method, approve, response_mode } = req.body;
 
   const app = idp.findAppByClientId.get(client_id || '');
   if (!app || app.status !== 'enabled') return res.status(400).json({ error: '应用无效或未启用' });
   if (!redirectAllowed(app, redirect_uri))  return res.status(400).json({ error: 'redirect_uri 未登记' });
+  // web_message（弹窗回传）闸门：服务端再校验一次，前端绕不过（v3.5.164）
+  const webMsg = response_mode === 'web_message';
+  if (webMsg && !webMessageAllowed(app, redirect_uri)) return res.status(403).json({ error: '该应用未开启嵌入登录或来源未被允许' });
+  const wmOrigin = webMsg ? (() => { try { return new URL(redirect_uri).origin; } catch (_) { return ''; } })() : '';
 
   const user = users.findById.get(req.user.uid);
   if (!user) return res.status(401).json({ error: '用户不存在' });
@@ -323,7 +369,7 @@ router.post('/oauth/consent', requireAuth, (req, res) => {
     u.searchParams.set('error', 'access_denied');
     u.searchParams.set('error_description', '用户拒绝授权');
     if (state) u.searchParams.set('state', state);
-    return res.json({ success: true, redirect: u.toString() });
+    return res.json({ success: true, redirect: u.toString(), response_mode: webMsg ? 'web_message' : '', origin: wmOrigin });
   }
 
   // 必传字段兜底：即使前端被绕过，也强制把应用配置的必传 scope 并进去
@@ -380,7 +426,7 @@ router.post('/oauth/consent', requireAuth, (req, res) => {
   const u = new URL(redirect_uri);
   u.searchParams.set('code', code);
   if (state) u.searchParams.set('state', state);
-  res.json({ success: true, redirect: u.toString() });
+  res.json({ success: true, redirect: u.toString(), response_mode: webMsg ? 'web_message' : '', origin: wmOrigin });
 });
 
 // ──────────────────────────────────────────

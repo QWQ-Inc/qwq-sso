@@ -1,6 +1,6 @@
 # 统一登录系统 SSO — API 对接文档
 
-> 版本：v3.5.145　　最后更新：2026-11
+> 版本：v3.5.164　　最后更新：2026-12
 >
 > **开放 API（`/v1/*`）已逐接口补全**：全部 45 个 `/v1/*` 接口在第六章均有速查表（6.0）+ 分节说明。
 > 管理端 JWT 接口（第七章）为常用主干 + 新功能的管理入口概述，字段细节以 `server/api.js` 与 dashboard「API 调用」页内置文档为准。
@@ -2487,6 +2487,39 @@ Content-Type: application/json
 | `access_denied` | 用户拒绝授权，或应用未启用 |
 | `invalid_token` | 访问令牌无效或已过期 |
 | `insufficient_scope` | 用户已撤销授权 |
+
+### 10.8 嵌入式登录组件（embed.js，v3.5.164）
+
+把登录**内嵌进第三方页面**,而不是整页跳转到 SSO。登录与凭证输入始终在**真实 SSO 域**完成(弹窗地址栏是 SSO,防钓鱼),授权码经 `postMessage` 回传;不是 iframe(避开点击劫持、第三方 Cookie 失效、Passkey 受限等 iframe 登录的固有问题)。
+
+**前提**:管理端「应用管理」里对该应用①勾选「允许嵌入登录组件」②填「允许嵌入的网页来源」白名单(每行一个,如 `https://app.example.com`)。两者齐备才放行,否则服务端拒绝。
+
+**用法一（零 JS,整页跳转,后端拿 code 换令牌）**
+```html
+<script src="https://你的SSO域名/embed.js"></script>
+<div data-qwq-login data-client-id="app_xxx" data-redirect-uri="https://app.example.com/sso/callback"></div>
+```
+
+**用法二（弹窗,不离开本页;前端拿到 code 交给你的后端换令牌）**
+```html
+<script src="https://你的SSO域名/embed.js"></script>
+<div id="login"></div>
+<script>
+QWQLogin.mount('#login', {
+  clientId: 'app_xxx',
+  redirectUri: 'https://app.example.com/sso/callback',   // 必须与应用登记的回调一致,其来源须在白名单内
+  mode: 'popup',
+  onSuccess: function (r) {   // r.code / r.state —— 把 code 发给你的后端,用 client_secret 调 /oauth/token
+    fetch('/your-backend/sso/exchange', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(r) });
+  },
+  onError: function (e) { console.warn('登录未完成', e); }
+});
+</script>
+```
+
+**安全机制**:弹窗走 `/oauth/authorize?...&response_mode=web_message`;`/oauth/authorize` 与 `/oauth/consent` 都在服务端校验「该应用已开嵌入 **且** `redirect_uri` 的来源在白名单内」(前端绕不过)。授权码只 `postMessage` 给 `redirect_uri` 的来源(= 管理员登记值,不可伪造),组件只接受来自 SSO 域的消息。换令牌仍需 `client_secret`,必须在你的**后端**完成——不要把 client_secret 放进前端。
+
+> 辅助接口 `GET /oauth/widget-config?client_id=`:组件启动时拉取(按来源白名单放行 + 回授 CORS),返回应用品牌 + 授权端点;只给公开字段,绝不含 client_secret / 用户数据。
 
 ---
 

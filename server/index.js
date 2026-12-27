@@ -74,7 +74,19 @@ const trustProxyHops = (() => {
 app.set('trust proxy', trustProxyHops);
 
 // ── 基础中间件 ──
-app.use(cors({ origin: process.env.CORS_ORIGIN || '*', credentials: true }));
+// CORS（v3.5.164 收紧）：原先 `origin:'*' + credentials:true` 是无效组合（浏览器对带凭证的请求
+// 会拒绝通配 ACAO），等于从没生效过。改为：配了 CORS_ORIGIN（逗号分隔白名单）→ 反射白名单来源 + 允许凭证；
+// 否则 → `*` 但不带凭证（对公开只读接口安全，且与此前「从未真正带凭证」的实际行为一致）。
+// 嵌入登录的 /oauth/widget-config 自己按应用白名单回授 ACAO，不依赖这里。
+const corsAllow = (process.env.CORS_ORIGIN || '').split(',').map(s => s.trim()).filter(Boolean);
+app.use(cors(corsAllow.length ? { origin: corsAllow, credentials: true } : { origin: '*', credentials: false }));
+// 点击劫持防护（v3.5.164）：SSO 的登录 / 授权页绝不应被第三方 iframe（否则可做 UI 覆盖钓鱼）。
+// 嵌入式登录走 embed.js + 弹窗，不是 iframe，因此 frame-ancestors 'self' 不影响它。
+app.use((req, res, next) => {
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Content-Security-Policy', "frame-ancestors 'self'");
+  next();
+});
 // 留一份原始请求体：飞书事件订阅的签名（X-Lark-Signature）要对原始字节算（v3.5.59）
 // 留一份原始请求体：① 飞书事件订阅签名要对原始字节算（v3.5.59）；② 开放 API 签名调用要对请求体哈希（v3.5.144，/api/v1/*）。
 // 用 req.url 判断（含 .includes 以兼容访问前缀模式下的 /<prefix>/api/v1/...）。
@@ -174,7 +186,7 @@ function buildFooterHtml() {
     : '';
 
   // 版本信息点击跳转 GitHub（不可修改）
-  const versionLink = `<a href="https://github.com/QWQ-Inc/qwq-sso" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;opacity:.7;">Powered by QWQ SSO v3.5.163</a>`;
+  const versionLink = `<a href="https://github.com/QWQ-Inc/qwq-sso" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;opacity:.7;">Powered by QWQ SSO v3.5.164</a>`;
 
   return `<footer style="text-align:center;padding:20px 20px 8px;margin-top:24px;font-size:11px;color:rgba(0,0,0,.38);border-top:1px solid rgba(0,0,0,.07);line-height:1.9;user-select:none;">
   <div style="font-weight:500;">${copyright}</div>${infoLine}

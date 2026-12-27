@@ -232,6 +232,7 @@ async function submit(d, approve, picked, token, reauthToken) {
         code_challenge:        P.get('code_challenge') || '',
         code_challenge_method: P.get('code_challenge_method') || '',
         prompt:       P.get('prompt') || '',
+        response_mode: P.get('response_mode') || '',
         reauth_token: reauthToken || '',
         approve,
       }),
@@ -242,6 +243,22 @@ async function submit(d, approve, picked, token, reauthToken) {
       return showReauth(d, d.redirect || { reauthMethods: ['password'] }, token);
     }
     if (!r.ok) return fail(resp.error || '授权失败');
+    // 弹窗嵌入模式（v3.5.164）：把授权码 postMessage 回打开它的页面（targetOrigin 由服务端校验过），而非整页跳转
+    if (resp.response_mode === 'web_message' && resp.origin && window.opener) {
+      try {
+        const ru = new URL(resp.redirect);
+        window.opener.postMessage({
+          type: 'qwq_auth_response',
+          code: ru.searchParams.get('code') || '',
+          state: ru.searchParams.get('state') || '',
+          error: ru.searchParams.get('error') || '',
+          error_description: ru.searchParams.get('error_description') || '',
+        }, resp.origin);
+      } catch (_) {}
+      try { window.close(); } catch (_) {}
+      document.getElementById('card').innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-muted,#888)">登录完成，请返回原页面。可关闭此窗口。</div>';
+      return;
+    }
     location.replace(resp.redirect);
   } catch (e) { fail('网络错误，请重试'); }
 }

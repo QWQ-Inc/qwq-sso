@@ -459,6 +459,10 @@ try { db.exec("ALTER TABLE apps ADD COLUMN id_token_alg TEXT NOT NULL DEFAULT 'H
 // 应用图片图标（v3.5.28）：图片本体放独立表 app_icons（别塞进 apps——到处都 SELECT * FROM apps 下发，BLOB 会被序列化进 JSON）；
 // apps.icon_url 只存公开地址（带版本参数防缓存），有值则前端/App 显示图片，否则回退 emoji icon。
 try { db.exec("ALTER TABLE apps ADD COLUMN icon_url TEXT"); } catch(_) {}
+// 嵌入式登录组件（v3.5.164）：显式开关 + 允许嵌入的网页来源白名单。
+// embed_enabled=1 且 allowed_origins 含该来源时，第三方页面才能用 embed.js 组件 + 弹窗(web_message)登录。
+try { db.exec("ALTER TABLE apps ADD COLUMN embed_enabled INTEGER NOT NULL DEFAULT 0"); } catch(_) {}
+try { db.exec("ALTER TABLE apps ADD COLUMN allowed_origins TEXT"); } catch(_) {}   // 逗号分隔的网页来源，如 https://app.example.com
 try { db.exec(`CREATE TABLE IF NOT EXISTS app_icons (
   app_id     TEXT PRIMARY KEY,
   mime       TEXT NOT NULL,
