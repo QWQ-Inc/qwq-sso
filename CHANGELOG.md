@@ -4,6 +4,13 @@
 > 推送 tag 时 `.github/workflows/release.yml` 会自动在 GitHub 为该 tag 建 Release，
 > 并把这里对应版本的小节作为 Release 说明。详尽的架构/踩坑说明见 `CLAUDE.md`。
 
+## v3.5.165 弹窗修复：点遮罩不再误关表单丢数据 + 高弹窗顶对齐可滚不截断（用户反馈）
+
+两个长期弹窗问题（纯前端 dashboard.html）：
+- **误点遮罩丢数据**：所有 id 型弹窗（新建/编辑应用、新建用户、组织成员、设备、备忘录…全是表单）点旁边虚化遮罩就无确认地关掉、填的内容全没。改全局遮罩处理：弹窗含**可编辑输入**（input 非 readonly/disabled/hidden、textarea、select、contenteditable）时，点遮罩先 `uiConfirm('关闭后填写的内容会丢失，确定关闭吗？')`，取消则保留；纯展示型弹窗（只读内容/二维码/凭据）仍点遮罩即关。大表单动态浮层（导入/备份/授权/组织同步/联邦等）本就只能 X/取消关闭、不受影响。
+- **高弹窗上下截断**：一批动态浮层内联 `align-items:center` 且**无 overflow-y** → 比视口高时上下被裁、只能缩小浏览器窗口才看全。统一改为 `align-items:flex-start` + `overflow-y:auto`（覆盖 10 个全屏浮层：2FA 录入/恢复码/设置、移到文件夹、文档预览、公告队列等），高了能滚、不再截断。静态 id 型弹窗此前已顶对齐可滚（v3.4.20.2）。
+- ⚠️ 测试：内联 JS 4 块解析 0 错误；dev 浏览器实测 10 项全过（表单点遮罩弹确认且不关、取消后内容保留、展示型直接关、高弹窗 overflow-y:auto + flex-start + 可滚到底）。
+
 ## v3.5.164 嵌入式登录组件（embed.js）+ 点击劫持防护 + CORS 收紧
 
 第三方应用可把 QWQ SSO 登录**内嵌进自己页面**:一段 `<script src="…/embed.js">` + `<div data-qwq-login …>` 即渲染登录按钮,点击在**真实 SSO 域**弹窗或整页跳转完成登录,凭证始终在 SSO 域(防钓鱼、绕开第三方 Cookie 失效)。弹窗模式授权码经 `postMessage` 回传,targetOrigin 用已登记的 `redirect_uri` 来源(服务端校验,不可伪造)。

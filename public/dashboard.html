@@ -4855,7 +4855,7 @@ async function toggleApp2fa(enable) {
 // 通用：弹一个输入动态码的小浮层，回调拿到 code
 function ask2faCode(title, onSubmit, { recovery = false } = {}) {
   const ov = document.createElement('div');
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;z-index:9999;padding:16px;';
   ov.innerHTML = `
     <div style="background:var(--sf,#fff);border-radius:3px;max-width:340px;width:100%;padding:24px;box-shadow:0 10px 30px rgba(0,0,0,.28);">
       <div style="font-size:15px;font-weight:700;margin-bottom:12px;">${esc(title)}</div>
@@ -4882,7 +4882,7 @@ function ask2faCode(title, onSubmit, { recovery = false } = {}) {
 // 展示恢复码（生成后仅此一次）
 function showRecoveryCodes(codes) {
   const ov = document.createElement('div');
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;z-index:9999;padding:16px;';
   ov.innerHTML = `
     <div style="background:var(--sf,#fff);border-radius:3px;max-width:380px;width:100%;padding:24px;box-shadow:0 10px 30px rgba(0,0,0,.28);">
       <div style="font-size:15px;font-weight:700;margin-bottom:6px;">${ic('key')} 恢复码</div>
@@ -4903,7 +4903,7 @@ async function start2faSetup() {
   const { ok, data } = await api('POST', '/user/2fa/setup');
   if (!ok) { showToast('⚠️ ' + (data.error||'发起失败')); return; }
   const ov = document.createElement('div');
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;overflow:auto;';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;z-index:9999;padding:16px;overflow:auto;';
   ov.innerHTML = `
     <div style="background:var(--sf,#fff);border-radius:3px;max-width:400px;width:100%;padding:24px;box-shadow:0 10px 30px rgba(0,0,0,.28);">
       <div style="font-size:15px;font-weight:700;margin-bottom:10px;">开启两步验证</div>
@@ -5987,7 +5987,7 @@ function moveAppToFolder(appId) {
   const cur = _marketFolders.find(f => f.app_ids.includes(appId));
   const ov = document.createElement('div');
   ov.id = 'folder-pick-ov';
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;z-index:9999;padding:16px;';
   const row = (label, fid, active) => `<button class="btn${active?' primary':''}" style="width:100%;text-align:left;margin-bottom:6px;" onclick='assignAppFolder(${JSON.stringify(appId)}, ${JSON.stringify(fid)})'>${label}</button>`;
   ov.innerHTML = `<div style="background:var(--sf,#fff);border-radius:3px;max-width:320px;width:100%;padding:16px;">
     <div style="font-size:14px;font-weight:700;margin-bottom:10px;">移到文件夹</div>
@@ -7730,7 +7730,7 @@ async function saveDoc() {
 function previewDoc() {
   const html = document.getElementById('doc-editor').innerHTML;
   const ov = document.createElement('div');
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;z-index:9999;padding:16px;';
   ov.innerHTML = `<div style="background:var(--sf,#fff);border-radius:3px;max-width:520px;width:100%;max-height:80vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.28);">
     <div style="padding:14px 20px;border-bottom:1px solid var(--bd);font-weight:700;display:flex;justify-content:space-between;">
       <span>${esc(document.getElementById('doc-title').value||'预览')}</span>
@@ -7756,7 +7756,7 @@ function showAnnounceQueue(list) {
   let i = 0;
   const colors = { info:{bar:'#5A8A00',tag:'普通'}, warn:{bar:'#FF9500',tag:'重要'}, urgent:{bar:'#FF3B30',tag:'紧急'} };
   const ov = document.createElement('div');
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9998;padding:16px;';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;z-index:9998;padding:16px;';
   document.body.appendChild(ov);
   function render() {
     const a = list[i]; const c = colors[a.level] || colors.info;
@@ -12460,7 +12460,7 @@ async function openPubAccounts(gid, gname) {
   _pubMgrGroupUsers = g ? g.members : [];
   let ov = document.getElementById('pub-mgr-ov');
   if (!ov) { ov = document.createElement('div'); ov.id = 'pub-mgr-ov'; document.body.appendChild(ov); }
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;z-index:9999;padding:16px;';
   ov.innerHTML = `<div style="background:var(--sf,#fff);border-radius:3px;max-width:520px;width:100%;max-height:86vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.28);">
     <div style="padding:16px 20px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:10px;">
       <div style="flex:1;font-size:15px;font-weight:700;">${ic('org')} 公共账号 · ${esc(gname)}</div>
@@ -12535,7 +12535,7 @@ async function openGroupAdmins(gid, gname) {
   const members = g ? g.members : [];
   let ov = document.getElementById('ga-ov');
   if (!ov) { ov = document.createElement('div'); ov.id = 'ga-ov'; document.body.appendChild(ov); }
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;z-index:9999;padding:16px;';
   ov.innerHTML = `<div style="background:var(--sf,#fff);border-radius:3px;max-width:460px;width:100%;max-height:86vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.28);">
     <div style="padding:16px 20px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:10px;">
       <div style="flex:1;font-size:15px;font-weight:700;">${ic('user')} 分组管理员 · ${esc(gname)}</div>
@@ -12567,7 +12567,7 @@ async function openOrgAdmins(sid, sname) {
   const members = mr.ok ? (mr.data.members || []) : [];
   let ov = document.getElementById('oa-ov');
   if (!ov) { ov = document.createElement('div'); ov.id = 'oa-ov'; document.body.appendChild(ov); }
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;z-index:9999;padding:16px;';
   ov.innerHTML = `<div style="background:var(--sf,#fff);border-radius:3px;max-width:460px;width:100%;max-height:86vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.28);">
     <div style="padding:16px 20px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:10px;">
       <div style="flex:1;font-size:15px;font-weight:700;">${ic('shield')} 组织管理员 · ${esc(sname)}</div>
@@ -15289,7 +15289,7 @@ async function openMyAppDetail(id, name) {
         return `<span title="${esc(m.descr)}" style="display:inline-block;font-size:11px;padding:3px 8px;border-radius:3px;margin:0 5px 5px 0;background:${m.sensitive?'rgba(255,149,0,.14)':'var(--sf2)'};color:${m.sensitive?'#B26A00':'var(--txm)'};">${esc(m.label)}${m.sensitive?' ⚠':''}</span>`; }).join('')
     : '<span style="font-size:12px;color:var(--txd);">此授权早于 v3.3.0，未记录具体权限</span>';
   const ov = document.createElement('div');
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;z-index:9999;padding:16px;';
   ov.innerHTML = `<div style="background:var(--sf,#fff);border-radius:3px;max-width:400px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.28);">
     <div style="padding:16px 20px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:10px;">
       <div style="width:36px;height:36px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:18px;overflow:hidden;background:${esc(a.icon_bg||'#F0F0F0')}">${appIconInner(a)}</div>
@@ -15686,9 +15686,19 @@ function downloadCSV(filename, content) {
   showToast('✓ CSV 导出成功');
 }
 
-// 点 mask 关闭弹窗
+// 点遮罩关闭弹窗：含可编辑输入的表单弹窗先确认，防误点丢数据
+function _modalHasEdits(m){
+  return !!(m && m.querySelector('input:not([type=hidden]):not([readonly]):not([disabled]), textarea:not([readonly]):not([disabled]), select:not([disabled]), [contenteditable=true], [contenteditable=""]'));
+}
+function _guardMaskClose(m){
+  if(_modalHasEdits(m)){
+    uiConfirm('关闭后填写的内容会丢失，确定关闭吗？', {danger:true}).then(ok => { if(ok) m.classList.remove('show'); });
+  } else {
+    m.classList.remove('show');
+  }
+}
 document.querySelectorAll('.modal-mask').forEach(m => {
-  m.addEventListener('click', e => { if(e.target===m) m.classList.remove('show'); });
+  m.addEventListener('click', e => { if(e.target===m) _guardMaskClose(m); });
 });
 </script>
 <script>
